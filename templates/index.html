@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎰 Казино</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+        }
+
+        body {
+            background: linear-gradient(45deg, #0a0a0a, #1a1a1a);
+            color: #ffd700;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .casino-header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 3px solid #ffd700;
+            border-radius: 15px;
+            background: rgba(0, 0, 0, 0.7);
+            width: 100%;
+            max-width: 800px;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.3);
+        }
+
+        h1 {
+            font-size: 2.5em;
+            color: #ffd700;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+        }
+
+        .win-guarantee {
+            color: #4CAF50;
+            font-size: 1.2em;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+            justify-content: center;
+        }
+
+        .nav-btn {
+            padding: 10px 20px;
+            background: #8b0000;
+            color: #ffd700;
+            border: 2px solid #ffd700;
+            border-radius: 5px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .nav-btn:hover {
+            background: #ffd700;
+            color: #8b0000;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 215, 0, 0.3);
+        }
+
+        /* Классический дизайн слот-машины */
+        .slot-machine {
+            background: linear-gradient(145deg, #2a2a2a, #1a1a1a);
+            border: 15px solid #8b0000;
+            border-radius: 30px;
+            padding: 40px;
+            width: 100%;
+            max-width: 800px;
+            box-shadow:
+                0 0 50px rgba(139, 0, 0, 0.5),
+                inset 0 0 30px rgba(0, 0, 0, 0.8);
+            position: relative;
+            margin-bottom: 30px;
+        }
+
+        .slot-machine::before {
+            content: '';
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            bottom: 10px;
+            border: 5px solid #ffd700;
+            border-radius: 20px;
+            pointer-events: none;
+        }
+
+        .reels-container {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 40px;
+            perspective: 1000px;
+        }
+
+        .reel {
+            width: 140px;
+            height: 140px;
+            background: #111;
+            border: 5px solid #444;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4em;
+            position: relative;
+            overflow: hidden;
+            transform-style: preserve-3d;
+        }
+
+        .reel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(180deg,
+                rgba(255, 215, 0, 0.1) 0%,
+                transparent 30%,
+                transparent 70%,
+                rgba(255, 215, 0, 0.1) 100%);
+            pointer-events: none;
+        }
+
+        .reel-symbol {
+            animation: spin 0.1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: translateY(-100px); }
+            to { transform: translateY(100px); }
+        }
+
+        .lever-container {
+            position: absolute;
+            right: 40px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .lever {
+            width: 80px;
+            height: 200px;
+            background: linear-gradient(to right, #666, #888, #666);
+            border-radius: 40px;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-origin: top center;
+        }
+
+        .lever::before {
+            content: '';
+            position: absolute;
+            top: 20px;
+            left: 10px;
+            right: 10px;
+            bottom: 20px;
+            background: linear-gradient(to right, #888, #aaa, #888);
+            border-radius: 30px;
+        }
+
+        .lever::after {
+            content: 'PULL';
+            position: absolute;
+            bottom: 30px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            color: #ffd700;
+            font-weight: bold;
+            font-size: 1.2em;
+            letter-spacing: 2px;
+        }
+
+        .lever.pulled {
+            transform: rotate(-30deg);
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+            margin-top: 30px;
+        }
+
+        .player-input {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        input {
+            flex: 1;
+            padding: 15px;
+            background: #222;
+            border: 3px solid #ffd700;
+            border-radius: 10px;
+            color: #ffd700;
+            font-size: 1.1em;
+            text-align: center;
+            outline: none;
+        }
+
+        .spin-button {
+            padding: 20px 50px;
+            background: #8b0000;
+            color: #ffd700;
+            border: 3px solid #ffd700;
+            border-radius: 10px;
+            font-size: 1.5em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .spin-button:hover:not(:disabled) {
+            background: #ffd700;
+            color: #8b0000;
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(255, 215, 0, 0.3);
+        }
+
+        .spin-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Результат - ВСЕГДА ПОБЕДА! */
+        .result-panel {
+            background: rgba(0, 0, 0, 0.8);
+            border: 3px solid #4CAF50;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 30px;
+            width: 100%;
+            max-width: 800px;
+            display: none;
+            text-align: center;
+            animation: winBlink 1s infinite;
+        }
+
+        @keyframes winBlink {
+            0%, 100% {
+                border-color: #4CAF50;
+                box-shadow: 0 0 20px rgba(76, 175, 80, 0.3);
+            }
+            50% {
+                border-color: #FFD700;
+                box-shadow: 0 0 30px rgba(255, 215, 0, 0.5);
+            }
+        }
+
+        .prize-display {
+            font-size: 2.5em;
+            margin: 15px 0;
+            color: #4CAF50;
+            text-shadow: 0 0 10px currentColor;
+        }
+
+        .jackpot-display {
+            color: #FFD700;
+            animation: jackpotGlow 0.5s infinite alternate;
+        }
+
+        @keyframes jackpotGlow {
+            from { text-shadow: 0 0 10px #FFD700; }
+            to { text-shadow: 0 0 20px #FFD700, 0 0 30px #FF4500; }
+        }
+
+        .prize-probabilities {
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid #ffd700;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 30px;
+            width: 100%;
+            max-width: 800px;
+            display: none
+        }
+
+        .prize-probabilities h3 {
+            color: #ffd700;
+            margin-bottom: 15px;
+            text-align: center;
+            border-bottom: 2px solid #ffd700;
+            padding-bottom: 10px;
+        }
+
+        .probabilities-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+        }
+
+        .probability-item {
+            background: rgba(139, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid #ffd700;
+        }
+
+        .probability-prize {
+            font-size: 1.5em;
+            margin-bottom: 5px;
+        }
+
+        .probability-value {
+            color: #ffd700;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+
+        /* Индикаторы */
+        .indicators {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            max-width: 800px;
+            margin-top: 20px;
+            display: none
+        }
+
+        .indicator {
+            text-align: center;
+            padding: 10px 20px;
+            background: rgba(139, 0, 0, 0.3);
+            border-radius: 10px;
+            border: 2px solid #ffd700;
+        }
+
+        .indicator-value {
+            font-size: 1.5em;
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        /* Неоновые огни */
+        .neon-light {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #ff0000;
+            box-shadow: 0 0 20px #ff0000;
+            animation: neon 2s infinite alternate;
+        }
+
+        @keyframes neon {
+            0% { opacity: 0.3; }
+            100% { opacity: 1; }
+        }
+
+        .light-1 { top: 20px; left: 20px; }
+        .light-2 { top: 20px; right: 20px; }
+        .light-3 { bottom: 20px; left: 20px; }
+        .light-4 { bottom: 20px; right: 20px; }
+
+        /* Адаптивность */
+        @media (max-width: 768px) {
+            .slot-machine {
+                padding: 20px;
+                border-width: 10px;
+            }
+
+            .reel {
+                width: 100px;
+                height: 100px;
+                font-size: 3em;
+            }
+
+            .lever-container {
+                position: relative;
+                right: auto;
+                top: auto;
+                transform: none;
+                margin: 20px auto;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="casino-header">
+        <h1>🎰 КАЗИНО SLOTS MACHINE</h1>
+        <div style="display: none">
+        <div class="win-guarantee">✅ ВСЕГДА ВЫИГРЫШ! 100% ШАНС НА ПРИЗ!</div>
+        <p style="color: #ccc; margin-bottom: 10px;">Тяни рычаг и получай приз!</p>
+
+        <div class="nav-buttons">
+            <a href="/" class="nav-btn">🎰 Автомат</a>
+            <a href="/stats" class="nav-btn">📊 Статистика</a>
+        </div>
+        </div>
+    </div>
+
+    <div class="slot-machine">
+        <!-- Неоновые огни -->
+        <div class="neon-light light-1"></div>
+        <div class="neon-light light-2"></div>
+        <div class="neon-light light-3"></div>
+        <div class="neon-light light-4"></div>
+
+        <div class="reels-container">
+            <div class="reel" id="reel1">🍒</div>
+            <div class="reel" id="reel2">🍒</div>
+            <div class="reel" id="reel3">🍒</div>
+        </div>
+
+        <div class="lever-container">
+            <div class="lever" id="lever"></div>
+        </div>
+
+        <div class="controls">
+            <div class="player-input">
+                <input type="text" id="playerName" placeholder="Твоё имя..." maxlength="20">
+            </div>
+
+            <button class="spin-button" id="spinButton" onclick="spinSlots()">
+                КРУТИТЬ!
+            </button>
+        </div>
+    </div>
+
+    <div class="indicators">
+        <div class="indicator">
+            <div>Всего спинов</div>
+            <div class="indicator-value" id="totalSpins">0</div>
+        </div>
+        <div class="indicator">
+            <div>Выиграно смартиков</div>
+            <div class="indicator-value" id="totalSmarticks">0</div>
+        </div>
+        <div class="indicator">
+            <div>Процент выигрышей</div>
+            <div class="indicator-value" id="winRate">100%</div>
+        </div>
+    </div>
+
+    <div id="resultPanel" class="result-panel">
+        <h3>🎉 ПОБЕДА!</h3>
+        <div id="prizeDisplay" class="prize-display"></div>
+        <p id="prizeDescription">Поздравляем! Забери приз у организаторов!</p>
+    </div>
+
+    <div class="prize-probabilities">
+        <h3>🎯 ВЕРОЯТНОСТИ ВЫИГРЫША</h3>
+        <div class="probabilities-grid">
+            <div class="probability-item">
+                <div class="probability-prize">🍬 Конфета</div>
+                <div class="probability-value">50%</div>
+            </div>
+            <div class="probability-item">
+                <div class="probability-prize">🧩 Набор Хенги</div>
+                <div class="probability-value">30%</div>
+            </div>
+            <div class="probability-item">
+                <div class="probability-prize">🪙 5 смартиков</div>
+                <div class="probability-value">15%</div>
+            </div>
+            <div class="probability-item">
+                <div class="probability-prize">💰 10 смартиков</div>
+                <div class="probability-value">5% (ДЖЕКПОТ!)</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isSpinning = false;
+        let currentStats = {
+            total_spins: 0,
+            total_smarticks: 0,
+            win_rate: 100
+        };
+
+        function spinSlots() {
+            if (isSpinning) return;
+
+            const playerName = document.getElementById('playerName').value || 'Игрок';
+            const spinButton = document.getElementById('spinButton');
+            const lever = document.getElementById('lever');
+            const reels = [
+                document.getElementById('reel1'),
+                document.getElementById('reel2'),
+                document.getElementById('reel3')
+            ];
+
+            isSpinning = true;
+            spinButton.disabled = true;
+            spinButton.textContent = 'КРУТИМ...';
+
+            // Анимация рычага
+            lever.classList.add('pulled');
+
+            // Анимация барабанов
+            reels.forEach((reel, index) => {
+                reel.style.animation = 'spin 0.1s linear infinite';
+
+                // Останавливаем барабаны с задержкой
+                setTimeout(() => {
+                    reel.style.animation = 'none';
+                }, 1000 + (index * 300));
+            });
+
+            // Отправляем запрос на сервер
+            fetch('/api/spin', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ player_name: playerName })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Показываем результат на барабанах
+                    setTimeout(() => {
+                        data.result.symbols.forEach((symbol, index) => {
+                            reels[index].textContent = symbol;
+                        });
+
+                        // Показываем результат (ВСЕГДА ПОБЕДА!)
+                        const resultPanel = document.getElementById('resultPanel');
+                        const prizeDisplay = document.getElementById('prizeDisplay');
+                        const prizeDescription = document.getElementById('prizeDescription');
+
+                        prizeDisplay.textContent = data.result.prize.name;
+
+                        if (data.result.is_jackpot) {
+                            prizeDisplay.className = 'prize-display jackpot-display';
+                            prizeDescription.textContent = `🎰 ДЖЕКПОТ! Поздравляем ${playerName}! 🎰`;
+                        } else {
+                            prizeDisplay.className = 'prize-display';
+                            prizeDescription.textContent = `Поздравляем ${playerName}!`;
+                        }
+
+                        resultPanel.style.display = 'block';
+
+                        // Обновляем статистику
+                        updateStats(data.stats);
+
+                        // Сбрасываем анимацию рычага
+                        setTimeout(() => {
+                            lever.classList.remove('pulled');
+                        }, 500);
+
+                        // Разблокируем кнопку
+                        setTimeout(() => {
+                            isSpinning = false;
+                            spinButton.disabled = false;
+                            spinButton.textContent = 'КРУТИТЬ!';
+                        }, 1500);
+
+                    }, 2000);
+                } else {
+                    alert('Ошибка: ' + data.error);
+                    resetSpin();
+                }
+            })
+            .catch(error => {
+                console.error('Ошибка:', error);
+                alert('Ошибка соединения с сервером');
+                resetSpin();
+            });
+        }
+
+        function resetSpin() {
+            isSpinning = false;
+            document.getElementById('spinButton').disabled = false;
+            document.getElementById('spinButton').textContent = 'КРУТИТЬ!';
+            document.getElementById('lever').classList.remove('pulled');
+
+            const reels = ['reel1', 'reel2', 'reel3'];
+            reels.forEach(id => {
+                const reel = document.getElementById(id);
+                reel.style.animation = 'none';
+                reel.textContent = '🍒';
+            });
+        }
+
+        function updateStats(stats) {
+            currentStats = stats;
+            document.getElementById('totalSpins').textContent = stats.total_spins;
+            document.getElementById('totalSmarticks').textContent = stats.total_smarticks;
+            document.getElementById('winRate').textContent = stats.win_rate + '%';
+        }
+
+        // Автоматическое обновление статистики
+        function updateLiveStats() {
+            fetch('/api/stats/live')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && !isSpinning) {
+                        updateStats(data.main_stats);
+                    }
+                })
+                .catch(error => console.error('Ошибка обновления статистики:', error));
+        }
+
+        // Обновление каждые 5 секунд
+        setInterval(updateLiveStats, 5000);
+
+        // Загрузка начальной статистики
+        updateLiveStats();
+
+        // Поддержка клавиши Enter
+        document.getElementById('playerName').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !isSpinning) {
+                spinSlots();
+            }
+        });
+
+        // Клик по рычагу
+        document.getElementById('lever').addEventListener('click', function() {
+            if (!isSpinning) {
+                spinSlots();
+            }
+        });
+    </script>
+</body>
+</html>

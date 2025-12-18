@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📊 Статистика Автомата</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: #000000;
+            color: #ffffff;
+            min-height: 100vh;
+        }
+
+        .stats-header {
+            background: linear-gradient(135deg, #8b0000, #000000);
+            padding: 40px 20px;
+            text-align: center;
+            border-bottom: 5px solid #ffd700;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stats-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text x="50" y="50" font-size="80" fill="rgba(255,215,0,0.1)" text-anchor="middle" dominant-baseline="middle">🎰</text></svg>');
+            opacity: 0.3;
+        }
+
+        .header-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        h1 {
+            font-size: 3em;
+            color: #ffd700;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+
+        .win-rate-badge {
+            display: inline-block;
+            background: #4CAF50;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin: 10px 0;
+            font-size: 1.2em;
+        }
+
+        .timestamp {
+            color: #aaa;
+            font-size: 0.9em;
+            margin-bottom: 20px;
+        }
+
+        .nav-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .nav-btn {
+            padding: 12px 25px;
+            background: rgba(255, 215, 0, 0.1);
+            border: 2px solid #ffd700;
+            border-radius: 8px;
+            color: #ffd700;
+            text-decoration: none;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .nav-btn:hover {
+            background: #ffd700;
+            color: #000;
+            transform: translateY(-2px);
+        }
+
+        .stats-container {
+            padding: 30px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--card-color), transparent);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(255, 215, 0, 0.1);
+        }
+
+        .stat-icon {
+            font-size: 2.5em;
+            margin-bottom: 15px;
+        }
+
+        .stat-title {
+            color: #aaa;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .charts-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .chart-container {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 25px;
+            border: 1px solid rgba(255, 215, 0, 0.2);
+        }
+
+        .chart-title {
+            color: #ffd700;
+            margin-bottom: 120px;
+            text-align: center;
+            font-size: 1.2em;
+        }
+
+        .chart {
+            height: 350px;
+            position: relative;
+        }
+
+        .chart-bar {
+            display: flex;
+            align-items: flex-end;
+            height: 200px;
+            gap: 20px;
+            padding: 20px 0;
+            justify-content: center;
+        }
+
+        .bar {
+            width: 60px;
+            background: linear-gradient(to top, var(--bar-color), var(--bar-color-light));
+            border-radius: 5px 5px 0 0;
+            position: relative;
+            min-height: 5px;
+        }
+
+        .bar-label {
+            position: absolute;
+            
+            bottom: -50px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            color: #aaa;
+            font-size: 0.9em;
+        }
+
+        .bar-value {
+            position: absolute;
+            top: -25px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        .winners-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 25px;
+            border: 1px solid rgba(255, 215, 0, 0.2);
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            color: #ffd700;
+            margin-bottom: 25px;
+            font-size: 1.5em;
+            text-align: center;
+            border-bottom: 2px solid rgba(255, 215, 0, 0.3);
+            padding-bottom: 10px;
+        }
+
+        .winners-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .winners-table th {
+            background: rgba(255, 215, 0, 0.1);
+            padding: 15px;
+            text-align: left;
+            color: #ffd700;
+            border-bottom: 2px solid rgba(255, 215, 0, 0.3);
+        }
+
+        .winners-table td {
+            padding: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .winners-table tr:hover {
+            background: rgba(255, 215, 0, 0.05);
+        }
+
+        .winner-rank {
+            width: 50px;
+            text-align: center;
+            font-weight: bold;
+            color: #ffd700;
+        }
+
+        .prize-badge {
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+
+        .candy-badge { background: rgba(255, 107, 107, 0.2); color: #FF6B6B; }
+        .hengi-badge { background: rgba(78, 205, 196, 0.2); color: #4ECDC4; }
+        .smarticks-badge { background: rgba(255, 209, 102, 0.2); color: #FFD166; }
+        .jackpot-badge { background: rgba(255, 215, 0, 0.2); color: #FFD700; }
+
+        .realtime-updates {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 25px;
+            border: 1px solid rgba(255, 215, 0, 0.2);
+        }
+
+        .update-item {
+            padding: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .update-item:last-child {
+            border-bottom: none;
+        }
+
+        .update-time {
+            color: #aaa;
+            font-size: 0.9em;
+        }
+
+        .update-text {
+            flex: 1;
+            margin: 0 15px;
+        }
+
+        .jackpot-alert {
+            animation: jackpotBlink 1s infinite;
+            border: 2px solid #ffd700;
+            background: rgba(255, 215, 0, 0.1);
+        }
+
+        @keyframes jackpotBlink {
+            0%, 100% { box-shadow: 0 0 10px rgba(255, 215, 0, 0.5); }
+            50% { box-shadow: 0 0 20px rgba(255, 215, 0, 0.8); }
+        }
+
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .charts-section {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+
+            .stat-value {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="stats-header">
+        <div class="header-content">
+            <h1>📊 СТАТИСТИКА ИГРОВОГО АВТОМАТА</h1>
+            <div class="win-rate-badge">100% ВЫИГРЫШЕЙ!</div>
+            <div class="timestamp" id="timestamp">Обновлено: --:--:--</div>
+            <div class="nav-buttons">
+                <a href="/" class="nav-btn">🎰 К автомату</a>
+                <a href="/stats" class="nav-btn">🔄 Обновить</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="stats-container">
+        <div class="stats-grid" id="statsGrid">
+            <!-- Статистика загружается здесь -->
+        </div>
+
+        <div class="charts-section">
+            <div class="chart-container">
+                <h3 class="chart-title">📈 РАСПРЕДЕЛЕНИЕ ПРИЗОВ</h3>
+                <div class="chart">
+                    <div class="chart-bar" id="prizeChart">
+                        <!-- График загружается здесь -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="winners-section">
+            <h3 class="section-title">🏆 ТОП ПОБЕДИТЕЛЕЙ (СМАРТИКИ)</h3>
+            <table class="winners-table" id="winnersTable">
+                <!-- Таблица загружается здесь -->
+            </table>
+        </div>
+
+        <div class="realtime-updates">
+            <h3 class="section-title">🔔 ПОСЛЕДНИЕ ВЫИГРЫШИ</h3>
+            <div id="updatesList">
+                <!-- Обновления загружаются здесь -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let lastUpdateTime = null;
+
+        async function loadStats() {
+            try {
+                const response = await fetch('/api/stats/live');
+                const data = await response.json();
+
+                if (data.success) {
+                    updateTimestamp();
+                    updateStatsGrid(data.stat_cards);
+                    updatePrizeChart(data.prize_distribution);
+                    updateTopWinners(data.top_winners);
+                    updateRecentUpdates(data);
+                }
+            } catch (error) {
+                console.error('Ошибка загрузки статистики:', error);
+            }
+        }
+
+        function updateTimestamp() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('ru-RU');
+            document.getElementById('timestamp').textContent = `Обновлено: ${timeString}`;
+            lastUpdateTime = now;
+        }
+
+        function updateStatsGrid(cards) {
+            const statsGrid = document.getElementById('statsGrid');
+
+            statsGrid.innerHTML = cards.map(card => `
+                <div class="stat-card" style="--card-color: ${card.color}">
+                    <div class="stat-icon">${card.icon}</div>
+                    <div class="stat-title">${card.title}</div>
+                    <div class="stat-value" style="color: ${card.color}">${card.value}</div>
+                </div>
+            `).join('');
+        }
+
+        function updatePrizeChart(distribution) {
+            const chart = document.getElementById('prizeChart');
+            const maxValue = Math.max(...Object.values(distribution));
+
+            const prizeConfig = {
+                'candy': { label: 'Конфеты', color: '#FF6B6B', light: '#FF6B6B80' },
+                'hengi': { label: 'Хенги', color: '#4ECDC4', light: '#4ECDC480' },
+                '5_smarticks': { label: '5 смартиков', color: '#FFD166', light: '#FFD16680' },
+                '10_smarticks': { label: '10 смартиков', color: '#06D6A0', light: '#06D6A080' }
+            };
+
+            chart.innerHTML = Object.entries(distribution).map(([prize, value]) => {
+                const config = prizeConfig[prize] || { label: prize, color: '#FFD700', light: '#FFD70080' };
+                const height = (value / maxValue) * 180;
+
+                return `
+                    <div class="bar" style="height: ${height}px; --bar-color: ${config.color}; --bar-color-light: ${config.light}">
+                        <div class="bar-value">${value}%</div>
+                        <div class="bar-label">${config.label}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateTopWinners(winners) {
+            const table = document.getElementById('winnersTable');
+
+            if (winners.length === 0) {
+                table.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 40px;">Пока нет победителей</td></tr>';
+                return;
+            }
+
+            table.innerHTML = `
+                <tr>
+                    <th>#</th>
+                    <th>Игрок</th>
+                    <th>Выигрышей</th>
+                    <th>Всего смартиков</th>
+                </tr>
+                ${winners.map((winner, index) => `
+                    <tr>
+                        <td class="winner-rank">${index + 1}</td>
+                        <td>${winner.player}</td>
+                        <td>${winner.wins}</td>
+                        <td>
+                            <span class="prize-badge smarticks-badge">
+                                ${winner.total_amount} 🪙
+                            </span>
+                        </td>
+                    </tr>
+                `).join('')}
+            `;
+        }
+
+        function updateRecentUpdates(data) {
+            const updatesList = document.getElementById('updatesList');
+            const updates = [];
+
+            // Добавляем последний джекпот
+            if (data.last_jackpot) {
+                updates.push({
+                    time: data.last_jackpot.time,
+                    text: `🎰 ${data.last_jackpot.player} выиграл ДЖЕКПОТ! (10 смартиков)`,
+                    isJackpot: true
+                });
+            }
+
+            // Добавляем статистику за час
+            updates.push({
+                time: 'Только что',
+                text: `🔄 ${data.main_stats.recent_spins_hour} спинов за последний час`,
+                isJackpot: false
+            });
+
+            updates.push({
+                time: 'Всего',
+                text: `📊 ${data.main_stats.total_spins} всего спинов, ${data.main_stats.jackpots_won} джекпотов`,
+                isJackpot: false
+            });
+
+            updatesList.innerHTML = updates.map(update => `
+                <div class="update-item ${update.isJackpot ? 'jackpot-alert' : ''}">
+                    <div class="update-time">${update.time}</div>
+                    <div class="update-text">${update.text}</div>
+                    <div>${update.isJackpot ? '🔥' : '📊'}</div>
+                </div>
+            `).join('');
+        }
+
+        // Автоматическое обновление каждые 3 секунды
+        setInterval(loadStats, 3000);
+
+        // Загрузка при старте
+        document.addEventListener('DOMContentLoaded', loadStats);
+
+        // Кнопка обновления
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            if (btn.textContent.includes('Обновить')) {
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    loadStats();
+                });
+            }
+        });
+    </script>
+</body>
+</html>
