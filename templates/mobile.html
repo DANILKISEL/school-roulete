@@ -52,7 +52,19 @@
         <button class="m-key" data-k="0" type="button">0</button>
         <button class="m-key fn" data-k="back" type="button">⌫</button>
       </div>
-      <div class="m-hint">Нет PIN? Подойди к кассе в <b>Классе №6</b> — создадим за 10 секунд.<br>1 смартик = 10 ₽ • 25 декабря 2026 • 14:00–17:00</div>
+      <button class="m-scan-btn" id="mScanBtn" type="button">📷 Войти по D-коду с карточки</button>
+      <div class="m-scan" id="mScan">
+        <div class="m-scan-frame">
+          <video id="mScanVideo" muted playsinline></video>
+          <canvas id="mScanCanvas" width="240" height="240"></canvas>
+        </div>
+        <div class="m-msg" id="mScanMsg"></div>
+        <div class="m-scan-actions">
+          <button class="m-scan-retry hidden" id="mScanRetry" type="button">🔄 Сканировать ещё раз</button>
+          <button class="m-scan-back" id="mScanBack" type="button">← Ввести PIN вручную</button>
+        </div>
+      </div>
+      <div class="m-hint">Нет PIN? Подойди к кассе в <b>Классе №6</b> — создадим за 10 секунд.<br>Можно приложить карточку с D-кодом к камере телефона.<br>1 смартик = 10 ₽ • 25 декабря 2026 • 14:00–17:00</div>
       <a class="m-link" href="/rules">📖 Правила и призы</a>
     </section>
 
@@ -150,6 +162,7 @@
     <div class="m-toast" id="mToast"></div>
   </div>
 
+  <script src="{{ url_for('static', filename='js/smartdrop_scanner.js') }}"></script>
   <script src="{{ url_for('static', filename='js/mobile.js') }}"></script>
 </body>
 </html>

@@ -17,6 +17,7 @@
     pinBuf: '',
     pinBusy: false,
     pinOverlayOpen: false,
+    scan: { open: false, scanner: null },
   };
 
   function termLabel() {
@@ -158,19 +159,43 @@
           '<button class="pin-key" type="button" data-k="0">0</button>' +
           '<button class="pin-key fn" type="button" data-k="back">⌫</button>' +
         '</div>' +
+        '<button class="pin-scan-btn" id="sdPinScanBtn" type="button">📷 Войти по D-коду с карточки</button>' +
+        '<div class="pin-scan" id="sdPinScan">' +
+          '<div class="pin-scan-frame">' +
+            '<video id="sdScanVideo" muted playsinline></video>' +
+            '<canvas id="sdScanCanvas" width="240" height="240"></canvas>' +
+          '</div>' +
+          '<div class="pin-msg info" id="sdScanMsg"></div>' +
+          '<div class="pin-scan-actions">' +
+            '<button class="pin-scan-retry hidden" id="sdScanRetry" type="button">🔄 Сканировать ещё раз</button>' +
+            '<button class="pin-scan-back" id="sdScanBack" type="button">← Ввести PIN вручную</button>' +
+          '</div>' +
+        '</div>' +
         '<div class="pin-hint">PIN из 4 цифр выдаёт кассир в <b>Классе №6</b>.<br>Можно вводить с клавиатуры и нажимать <b>Enter</b>.</div>' +
       '</div>';
     document.body.appendChild(root);
 
     const card = root.querySelector('#sdPinCard');
     const dots = Array.prototype.slice.call(root.querySelectorAll('.pin-dot'));
-    pinEls = { root: root, card: card, dots: dots, msg: root.querySelector('#sdPinMsg') };
+    pinEls = {
+      root: root, card: card, dots: dots, msg: root.querySelector('#sdPinMsg'),
+      scanBtn: root.querySelector('#sdPinScanBtn'),
+      scanWrap: root.querySelector('#sdPinScan'),
+      scanVideo: root.querySelector('#sdScanVideo'),
+      scanCanvas: root.querySelector('#sdScanCanvas'),
+      scanMsg: root.querySelector('#sdScanMsg'),
+      scanRetry: root.querySelector('#sdScanRetry'),
+      scanBack: root.querySelector('#sdScanBack'),
+    };
 
     root.querySelector('#sdPinPad').addEventListener('click', function (ev) {
       const btn = ev.target.closest('.pin-key');
       if (!btn || state.pinBusy) return;
       pressKey(btn.getAttribute('data-k'));
     });
+    pinEls.scanBtn.addEventListener('click', openScan);
+    pinEls.scanBack.addEventListener('click', closeScan);
+    pinEls.scanRetry.addEventListener('click', startScan);
   }
 
   function renderPinDots() {
@@ -197,6 +222,7 @@
 
   function showPin(msg, type) {
     if (!pinEls) return;
+    closeScan();
     state.pinOverlayOpen = true;
     pinEls.root.classList.add('show');
     state.pinBuf = '';
@@ -206,10 +232,135 @@
 
   function hidePin() {
     if (!pinEls) return;
+    closeScan();
     state.pinOverlayOpen = false;
     pinEls.root.classList.remove('show');
     state.pinBuf = '';
     renderPinDots();
+  }
+
+  /* ---------------- D-код (3×3 матрица) ---------------- */
+  function setScanMsg(text, type) {
+    if (!pinEls) return;
+    pinEls.scanMsg.textContent = text || '';
+    pinEls.scanMsg.className = 'pin-msg ' + (type || 'info');
+  }
+
+  function stopScan() {
+    const scanner = state.scan.scanner;
+    state.scan.scanner = null;
+    if (scanner) {
+      try { scanner.stop(); } catch (e) {}
+    }
+  }
+
+  function localizeScanStatus(msg) {
+    const text = String(msg || '');
+    if (text.indexOf('⏳') === 0) return '⏳ Включаем камеру…';
+    if (text.indexOf('🔍') === 0) return '🔍 Поднеси карточку с D-кодом к камере';
+    if (text.indexOf('⚡') === 0) {
+      const m = text.match(/GRID-\d+/);
+      return '⚡ Распознаём D-код' + (m ? ' ' + m[0] : '') + '…';
+    }
+    return text;
+  }
+
+  function scanError(err) {
+    const name = (err && err.name) || '';
+    let text = 'Не удалось открыть камеру. Разреши доступ или введи PIN.';
+    if (name === 'NotAllowedError' || name === 'SecurityError') {
+      text = 'Доступ к камере запрещён. Разреши камеру в браузере или введи PIN.';
+    } else if (name === 'NotFoundError' || name === 'OverconstrainedError') {
+      text = 'Камера не найдена. Подключи камеру или введи PIN.';
+    } else if (err && err.message) {
+      text = 'Не удалось открыть камеру: ' + err.message;
+    }
+    state.scan.scanner = null;
+    setScanMsg('❌ ' + text, 'err');
+    if (pinEls) pinEls.scanRetry.classList.remove('hidden');
+  }
+
+  function openScan() {
+    if (state.pinBusy || !pinEls || !state.pinOverlayOpen) return;
+    state.scan.open = true;
+    state.pinBuf = '';
+    renderPinDots();
+    pinMsg('', 'info');
+    pinEls.card.classList.add('scanning');
+    startScan();
+  }
+
+  function closeScan() {
+    const wasOpen = state.scan.open;
+    state.scan.open = false;
+    stopScan();
+    if (!pinEls) return;
+    pinEls.card.classList.remove('scanning');
+    pinEls.scanRetry.classList.add('hidden');
+    setScanMsg('', 'info');
+    if (wasOpen && state.pinOverlayOpen && !state.pinBusy) {
+      // возвращаем подсказку для ручного ввода PIN
+      pinMsg('', 'info');
+    }
+  }
+
+  function startScan() {
+    if (!state.scan.open || !state.pinOverlayOpen || !pinEls || state.pinBusy) return;
+    if (!window.SmartDropScanner) {
+      setScanMsg('❌ Сканер D-кода не загружен', 'err');
+      return;
+    }
+    stopScan();
+    pinEls.scanRetry.classList.add('hidden');
+    setScanMsg('⏳ Включаем камеру…', 'info');
+
+    const scanner = new window.SmartDropScanner({
+      videoElement: pinEls.scanVideo,
+      canvasElement: pinEls.scanCanvas,
+      fps: 6,
+      holdFrames: 2,
+      onStatus: function (msg) {
+        if (!state.scan.open || state.pinBusy) return;
+        if (state.scan.scanner !== scanner) return;
+        setScanMsg(localizeScanStatus(msg), 'info');
+      },
+      onDetected: function (codeStr) {
+        if (state.scan.scanner !== scanner) return;
+        submitCardCode(codeStr);
+      },
+      onError: function (err) {
+        if (state.scan.scanner !== scanner) return;
+        scanError(err);
+      },
+    });
+    state.scan.scanner = scanner;
+    scanner.start();
+  }
+
+  async function submitCardCode(code) {
+    if (state.pinBusy || !state.scan.open) return;
+    state.pinBusy = true;
+    setScanMsg('⚡ D-код ' + code + ' — проверяем…', 'info');
+    state.scan.scanner = null;
+    try {
+      const d = await api('/api/player/login', {
+        method: 'POST',
+        body: JSON.stringify({ card_code: code }),
+      });
+      const pin = d.player.pin;
+      state.pin = pin;
+      safeSet('sd_pin', pin);
+      setPlayer(d.player);
+      hidePin();
+      if (state.hooks.onLogin) { try { state.hooks.onLogin(d.player); } catch (e) {} }
+    } catch (e) {
+      if (state.scan.open) {
+        setScanMsg('❌ ' + (e.message || 'Не удалось войти по D-коду'), 'err');
+        if (pinEls) pinEls.scanRetry.classList.remove('hidden');
+      }
+    } finally {
+      state.pinBusy = false;
+    }
   }
 
   function pressKey(k) {
@@ -378,11 +529,13 @@
   function bindGlobals() {
     document.addEventListener('keydown', function (ev) {
       if (ev.key === 'Escape') {
-        if (prizeModalOpen()) { closePrizes(); }
+        if (prizeModalOpen()) { closePrizes(); return; }
+        if (state.pinOverlayOpen && state.scan.open) { ev.preventDefault(); closeScan(); }
         return;
       }
       if (prizeModalOpen()) return;
       if (!state.pinOverlayOpen) return;
+      if (state.scan.open) return;
       if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
       if (/^[0-9]$/.test(ev.key)) {
         ev.preventDefault();
@@ -421,6 +574,10 @@
     }, 5000);
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden && state.pin) refresh();
+      if (state.scan.open && state.pinOverlayOpen) {
+        if (document.hidden) stopScan();
+        else startScan();
+      }
     });
 
     const saved = safeGet('sd_pin');

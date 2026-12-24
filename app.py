@@ -13,6 +13,7 @@ import json
 import math
 import os
 import random
+import re
 import threading
 from datetime import datetime
 
@@ -20,7 +21,7 @@ import qrcode
 from qrcode.constants import ERROR_CORRECT_M
 from flask import Flask, jsonify, render_template, request
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import func
+from sqlalchemy import func, text
 
 # ============================================================
 # КОНФИГУРАЦИЯ
@@ -53,6 +54,7 @@ class Player(db.Model):
     __tablename__ = 'players'
     id = db.Column(db.Integer, primary_key=True)
     pin = db.Column(db.String(4), unique=True, nullable=False, index=True)
+    card_code = db.Column(db.String(16), nullable=True, index=True)
     nickname = db.Column(db.String(32), nullable=False)
     balance = db.Column(db.Integer, default=0, nullable=False)
     deposited = db.Column(db.Integer, default=0, nullable=False)
@@ -242,6 +244,21 @@ def normalize_pin(raw):
     return digits if len(digits) == 4 else None
 
 
+def normalize_card_code(raw):
+    """Приводит D-код (3×3 матрица) к каноническому виду GRID-001 … GRID-510."""
+    s = re.sub(r'\s+', '', str(raw or '')).upper()
+    if s.startswith('GRID-'):
+        s = s[5:]
+    elif s.startswith('GRID'):
+        s = s[4:]
+    if not s.isdigit():
+        return None
+    num = int(s)
+    if num < 1 or num > 510:
+        return None
+    return f'GRID-{num:03d}'
+
+
 def parse_int(value, default=None):
     try:
         return int(value)
@@ -255,6 +272,7 @@ def player_snapshot(player):
     return {
         'id': player.id,
         'pin': player.pin,
+        'card_code': player.card_code or None,
         'nickname': player.nickname,
         'balance': player.balance,
         'deposited': player.deposited,
@@ -503,6 +521,15 @@ def init_db():
     with app.app_context():
         db.create_all()
         changed = False
+        # Миграция существующей БД: колонка card_code для D-кодов (3×3 матрица)
+        cols = {row[1] for row in db.session.execute(text('PRAGMA table_info(players)'))}
+        if 'card_code' not in cols:
+            db.session.execute(text('ALTER TABLE players ADD COLUMN card_code VARCHAR(16)'))
+            changed = True
+        db.session.execute(text(
+            'CREATE UNIQUE INDEX IF NOT EXISTS ix_players_card_code ON players (card_code)'
+        ))
+        changed = True
         for key in CANDY_ORDER:
             if db.session.get(CandyStock, key) is None:
                 meta = CANDY_META[key]
@@ -576,12 +603,23 @@ def healthz():
 @app.route('/api/player/login', methods=['POST'])
 def api_player_login():
     data = request.get_json(silent=True) or {}
-    pin = normalize_pin(data.get('pin'))
-    if not pin:
-        return err('PIN должен состоять из 4 цифр', 400)
-    player = Player.query.filter_by(pin=pin).first()
-    if not player:
-        return err('PIN не найден. Обратись к кассиру в Классе №6.', 404)
+    raw_pin = data.get('pin')
+    pin = normalize_pin(raw_pin) if raw_pin not in (None, '') else None
+
+    if pin:
+        player = Player.query.filter_by(pin=pin).first()
+        if not player:
+            return err('PIN не найден. Обратись к кассиру в Классе №6.', 404)
+    elif 'card_code' in data:
+        code = normalize_card_code(data.get('card_code'))
+        if not code:
+            return err('Некорректный D-код карточки (нужен GRID-001…GRID-510)', 400)
+        player = Player.query.filter_by(card_code=code).first()
+        if not player:
+            return err('D-код не привязан к игроку. Обратись к кассиру в Классе №6.', 404)
+    else:
+        return err('Введи PIN из 4 цифр или приложи D-код карточки', 400)
+
     player.last_seen = now()
     db.session.commit()
     return jsonify({'success': True, 'player': player_snapshot(player)})
@@ -707,6 +745,41 @@ def api_cashier_adjust(pin):
             'success': True, 'player': player_snapshot(player),
             'message': f'Баланс игрока {player.nickname}: {player.balance} 🪙',
         })
+
+
+@app.route('/api/cashier/players/<pin>/card', methods=['POST'])
+def api_cashier_set_card(pin):
+    """Привязка / снятие D-кода (3×3 матрица) у игрока."""
+    pin = normalize_pin(pin)
+    if not pin:
+        return err('Некорректный PIN', 400)
+    data = request.get_json(silent=True) or {}
+    raw = data.get('card_code')
+    if raw in (None, ''):
+        code = None
+    else:
+        code = normalize_card_code(raw)
+        if not code:
+            return err('D-код должен быть GRID-001…GRID-510', 400)
+
+    with game_lock:
+        player = Player.query.filter_by(pin=pin).first()
+        if not player:
+            return err('Игрок не найден', 404)
+        if code:
+            other = Player.query.filter_by(card_code=code).first()
+            if other and other.id != player.id:
+                return err(f'D-код {code} уже привязан к игроку {other.nickname} (PIN {other.pin})', 400)
+        player.card_code = code
+        try:
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            return err('Не удалось сохранить D-код: возможно, он уже занят', 400)
+        db.session.refresh(player)
+        message = (f'D-код {code} привязан к игроку {player.nickname}'
+                   if code else f'D-код снят с игрока {player.nickname}')
+        return jsonify({'success': True, 'player': player_snapshot(player), 'message': message})
 
 
 @app.route('/api/cashier/players/<pin>/claim', methods=['POST'])

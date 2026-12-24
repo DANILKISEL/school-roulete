@@ -84,7 +84,7 @@
       <div class="players-tools">
         <div class="search-wrap">
           <span class="search-ico">🔎</span>
-          <input class="input" id="searchInput" placeholder="Поиск по PIN или имени…" autocomplete="off">
+          <input class="input" id="searchInput" placeholder="Поиск по PIN, имени или D-коду…" autocomplete="off">
         </div>
       </div>
       <div class="players-list" id="playersList">
@@ -109,6 +109,43 @@
   </section>
 </main>
 
+<!-- D-код: привязка карточки к игроку -->
+<div class="modal-overlay" id="cardModal">
+  <div class="modal card-modal" role="dialog" aria-modal="true" aria-labelledby="cardModalTitle">
+    <div class="modal-head">
+      <div class="modal-title" id="cardModalTitle">🎫 D-код игрока</div>
+      <button class="modal-x" id="cardModalClose" type="button" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="card-modal-who" id="cardModalWho"></div>
+    <div class="card-modal-row">
+      <div class="card-preview" id="cardPreview"></div>
+      <div class="card-modal-fields">
+        <label class="field-label" for="cardInput">D-код (3×3 матрица)</label>
+        <input class="input" id="cardInput" placeholder="GRID-186" maxlength="12" autocomplete="off" spellcheck="false">
+        <div class="field-hint">Указан на карточке игрока. Можно отсканировать камерой.</div>
+        <div class="card-modal-actions">
+          <button class="btn btn-primary btn-sm" id="cardSaveBtn" type="button">💾 Сохранить</button>
+          <button class="btn btn-sm" id="cardScanBtn" type="button">📷 Сканировать</button>
+          <button class="btn btn-danger btn-sm hidden" id="cardClearBtn" type="button">✖ Убрать</button>
+        </div>
+      </div>
+    </div>
+    <div class="card-scan" id="cardScanBox">
+      <div class="card-scan-frame">
+        <video id="cardScanVideo" muted playsinline></video>
+        <canvas id="cardScanCanvas" width="240" height="240"></canvas>
+      </div>
+      <div class="pin-msg info" id="cardScanMsg"></div>
+      <div class="card-scan-actions">
+        <button class="btn btn-sm hidden" id="cardScanRetry" type="button">🔄 Сканировать ещё раз</button>
+        <button class="btn btn-sm" id="cardScanStop" type="button">← Закрыть камеру</button>
+      </div>
+    </div>
+    <div class="modal-note">D-код — карточка входа: игрок показывает её камере на терминале или на телефоне и входит без PIN. Один D-код может быть привязан только к одному игроку.</div>
+  </div>
+</div>
+
+<script src="/static/js/smartdrop_scanner.js"></script>
 <script src="/static/js/common.js"></script>
 <script src="/static/js/cashier.js"></script>
 </body>

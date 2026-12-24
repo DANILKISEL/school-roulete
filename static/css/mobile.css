@@ -69,6 +69,34 @@ body.m-page {
 .m-key.fn { font-size: 13px; font-weight: 800; color: var(--muted); letter-spacing: .04em; }
 .m-hint { font-size: 11.5px; color: var(--muted); font-weight: 600; line-height: 1.45; max-width: 310px; }
 .m-hint b { color: var(--text); }
+.m-scan-btn {
+  width: min(100%, 300px); height: 48px; border-radius: 15px; font-family: inherit; font-weight: 800; font-size: 13.5px;
+  border: 1.5px solid rgba(56, 189, 248, .5); background: rgba(56, 189, 248, .1); color: #BAE6FD; cursor: pointer;
+  transition: transform .1s ease, border-color .12s ease, background-color .12s ease; touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.m-scan-btn:active { transform: scale(.97); background: rgba(56, 189, 248, .16); }
+.m-scan { display: none; flex-direction: column; align-items: center; gap: 9px; width: min(100%, 300px); }
+.m-login.scanning .m-dots,
+.m-login.scanning .m-pad,
+.m-login.scanning .m-scan-btn,
+.m-login.scanning .m-msg,
+.m-login.scanning .m-hint { display: none; }
+.m-login.scanning .m-scan { display: flex; }
+.m-scan-frame {
+  position: relative; width: 100%; max-width: 280px; aspect-ratio: 1 / 1; border-radius: 18px; overflow: hidden;
+  background: #05080F; border: 1.5px solid rgba(56, 189, 248, .35);
+}
+.m-scan-frame video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.m-scan-frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.m-scan .m-msg { max-width: 100%; }
+.m-scan-actions { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.m-scan-retry, .m-scan-back {
+  width: 100%; height: 46px; border-radius: 14px; font-family: inherit; font-weight: 800; font-size: 13.5px; cursor: pointer;
+  border: 1.5px solid var(--line); background: rgba(255, 255, 255, .05); color: var(--muted); touch-action: manipulation;
+}
+.m-scan-retry { border-color: rgba(56, 189, 248, .5); background: rgba(56, 189, 248, .12); color: #BAE6FD; }
+.m-scan-retry.hidden { display: none; }
 .m-link { display: inline-block; font-size: 12.5px; font-weight: 800; color: #7DD3FC; text-decoration: none; padding: 4px 2px; }
 .m-link:active { opacity: .7; }
 

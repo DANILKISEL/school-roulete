@@ -73,6 +73,9 @@
           '<div>' +
             '<div class="p-name">' + esc(p.nickname) + '</div>' +
             '<div class="p-pin">PIN <b>' + esc(p.pin) + '</b> • депозит ' + money(p.deposited) + ' 🪙 • ставок на ' + money(p.total_bet) + ' 🪙</div>' +
+            '<button class="p-card-btn' + (p.card_code ? ' bound' : '') + '" type="button" data-card title="D-код карточки игрока">' +
+              (p.card_code ? '🎫 ' + esc(p.card_code) : '🎫 + D-код') +
+            '</button>' +
           '</div>' +
         '</div>' +
         '<div class="p-bal"><span>🪙</span><span>' + money(p.balance) + '</span></div>' +
@@ -96,7 +99,9 @@
     const q = search;
     const list = q
       ? players.filter(function (p) {
-          return String(p.pin).indexOf(q) !== -1 || String(p.nickname).toLowerCase().indexOf(q) !== -1;
+          return String(p.pin).indexOf(q) !== -1
+            || String(p.nickname).toLowerCase().indexOf(q) !== -1
+            || String(p.card_code || '').toLowerCase().indexOf(q) !== -1;
         })
       : players;
     const box = $('playersList');
@@ -222,6 +227,174 @@
     }
   }
 
+  /* ---------------- D-код карточки ---------------- */
+  let cardPin = null;
+  let cardScanner = null;
+  let cardBusy = false;
+
+  function normalizeCardInput(raw) {
+    let s = String(raw || '').replace(/\s+/g, '').toUpperCase();
+    if (s.indexOf('GRID-') === 0) s = s.slice(5);
+    else if (s.indexOf('GRID') === 0) s = s.slice(4);
+    if (!/^\d{1,3}$/.test(s)) return null;
+    const n = parseInt(s, 10);
+    if (n < 1 || n > 510) return null;
+    return 'GRID-' + String(n).padStart(3, '0');
+  }
+
+  function cardPreviewSvg(code) {
+    const m = /^GRID-(\d{3})$/.exec(code || '');
+    const n = m ? parseInt(m[1], 10) : 0;
+    if (!m || n < 1 || n > 510) return '';
+    const bits = n.toString(2).padStart(9, '0').split('');
+    let cells = '';
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        const idx = r * 3 + c;
+        cells += '<rect x="' + (18 + c * 28) + '" y="' + (18 + r * 28) + '" width="28" height="28" fill="' +
+          (bits[idx] === '1' ? '#000' : '#fff') + '" stroke="#64748b" stroke-width="1.2"/>';
+      }
+    }
+    return '<svg viewBox="0 0 120 120" aria-hidden="true">' +
+      '<rect x="0" y="0" width="120" height="120" fill="#fff"/>' +
+      '<rect x="8" y="8" width="104" height="104" fill="none" stroke="#000" stroke-width="7"/>' +
+      '<polygon points="8,8 26,8 8,26" fill="#000"/>' + cells + '</svg>' +
+      '<div class="card-preview-code">' + SD.esc(code) + '</div>';
+  }
+
+  function updateCardPreview() {
+    const code = normalizeCardInput($('cardInput').value);
+    $('cardPreview').innerHTML = code
+      ? cardPreviewSvg(code)
+      : '<div class="card-preview-empty">Нет D-кода<br><small>Введи GRID-001…GRID-510 или отсканируй карточку</small></div>';
+  }
+
+  function setCardScanMsg(text, cls) {
+    const el = $('cardScanMsg');
+    el.textContent = text || '';
+    el.className = 'pin-msg ' + (cls || 'info');
+  }
+
+  function localizeCardScanStatus(msg) {
+    const text = String(msg || '');
+    if (text.indexOf('⏳') === 0) return '⏳ Включаем камеру…';
+    if (text.indexOf('🔍') === 0) return '🔍 Поднеси карточку с D-кодом к камере';
+    if (text.indexOf('⚡') === 0) {
+      const m = text.match(/GRID-\d+/);
+      return '⚡ Распознаём D-код' + (m ? ' ' + m[0] : '') + '…';
+    }
+    return text;
+  }
+
+  function setCardSaveBusy(b) {
+    cardBusy = b;
+    ['cardSaveBtn', 'cardClearBtn', 'cardScanBtn'].forEach(function (id) {
+      const el = $(id);
+      if (el) el.disabled = !!b;
+    });
+  }
+
+  function stopCardScanner() {
+    const sc = cardScanner;
+    cardScanner = null;
+    if (sc) { try { sc.stop(); } catch (e) {} }
+    if ($('cardScanBox')) $('cardScanBox').classList.remove('show');
+    if ($('cardScanRetry')) $('cardScanRetry').classList.add('hidden');
+  }
+
+  function startCardScanner() {
+    if (!cardPin || cardBusy) return;
+    if (!window.SmartDropScanner) { SD.toast('Сканер D-кода не загружен', 'err'); return; }
+    stopCardScanner();
+    $('cardScanBox').classList.add('show');
+    setCardScanMsg('⏳ Включаем камеру…', 'info');
+    const scanner = new window.SmartDropScanner({
+      videoElement: $('cardScanVideo'),
+      canvasElement: $('cardScanCanvas'),
+      fps: 6,
+      holdFrames: 2,
+      onStatus: function (msg) {
+        if (cardScanner !== scanner) return;
+        setCardScanMsg(localizeCardScanStatus(msg), 'info');
+      },
+      onDetected: function (codeStr) {
+        if (cardScanner !== scanner) return;
+        cardScanner = null;
+        $('cardInput').value = codeStr;
+        updateCardPreview();
+        setCardScanMsg('⚡ Распознан ' + codeStr + ' — привязываем…', 'info');
+        saveCard(false, codeStr, true);
+      },
+      onError: function (err) {
+        if (cardScanner !== scanner) return;
+        cardScanner = null;
+        const name = (err && err.name) || '';
+        let text = 'Не удалось открыть камеру.';
+        if (name === 'NotAllowedError' || name === 'SecurityError') text = 'Доступ к камере запрещён. Разреши камеру в браузере.';
+        else if (name === 'NotFoundError' || name === 'OverconstrainedError') text = 'Камера не найдена.';
+        else if (err && err.message) text = 'Ошибка камеры: ' + err.message;
+        setCardScanMsg('❌ ' + text, 'err');
+        $('cardScanRetry').classList.remove('hidden');
+      },
+    });
+    cardScanner = scanner;
+    scanner.start();
+  }
+
+  function openCardModal(pin) {
+    const p = players.filter(function (x) { return String(x.pin) === String(pin); })[0];
+    if (!p) return;
+    cardPin = pin;
+    $('cardModalWho').innerHTML = '<b>' + esc(p.nickname) + '</b> • PIN ' + esc(p.pin) +
+      (p.card_code ? ' • D-код ' + esc(p.card_code) : ' • D-код не привязан');
+    $('cardInput').value = p.card_code || '';
+    $('cardClearBtn').classList.toggle('hidden', !p.card_code);
+    updateCardPreview();
+    stopCardScanner();
+    setCardScanMsg('', 'info');
+    setCardSaveBusy(false);
+    $('cardModal').classList.add('show');
+    setTimeout(function () { $('cardInput').focus(); }, 30);
+  }
+
+  function closeCardModal() {
+    stopCardScanner();
+    $('cardModal').classList.remove('show');
+    cardPin = null;
+    setCardSaveBusy(false);
+  }
+
+  async function saveCard(clear, forcedCode, fromScan) {
+    if (!cardPin || cardBusy) return;
+    let code = '';
+    if (!clear) {
+      code = normalizeCardInput(forcedCode !== undefined ? forcedCode : $('cardInput').value);
+      if (!code) {
+        SD.toast('D-код должен быть GRID-001…GRID-510', 'err');
+        return;
+      }
+      $('cardInput').value = code;
+      updateCardPreview();
+    }
+    setCardSaveBusy(true);
+    try {
+      const d = await SD.api('/api/cashier/players/' + encodeURIComponent(cardPin) + '/card', {
+        method: 'POST', body: JSON.stringify({ card_code: code }),
+      });
+      SD.toast('🎫 ' + d.message, 'ok');
+      closeCardModal();
+      await loadOverview(true);
+    } catch (e) {
+      setCardSaveBusy(false);
+      if (fromScan) {
+        setCardScanMsg('❌ ' + e.message, 'err');
+        $('cardScanRetry').classList.remove('hidden');
+      } else {
+        SD.toast(e.message, 'err');
+      }
+    }
+  }
+
   async function copyPin() {
     if (!newPin) return;
     try {
@@ -237,10 +410,30 @@
     const card = ev.target.closest('.p-card');
     if (!card) return;
     const pin = card.getAttribute('data-pin');
+    if (ev.target.closest('[data-card]')) { openCardModal(pin); return; }
     const q = ev.target.closest('.q-btn');
     if (q) { adjust(pin, Number(q.getAttribute('data-amount'))); return; }
     const claim = ev.target.closest('[data-claim]');
     if (claim && !claim.disabled) { claimPrizes(pin); }
+  });
+
+  $('cardModalClose').addEventListener('click', closeCardModal);
+  $('cardModal').addEventListener('click', function (ev) {
+    if (ev.target === this) closeCardModal();
+  });
+  $('cardInput').addEventListener('input', updateCardPreview);
+  $('cardInput').addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter') { ev.preventDefault(); saveCard(false); }
+  });
+  $('cardSaveBtn').addEventListener('click', function () { saveCard(false); });
+  $('cardClearBtn').addEventListener('click', function () { saveCard(true); });
+  $('cardScanBtn').addEventListener('click', startCardScanner);
+  $('cardScanRetry').addEventListener('click', startCardScanner);
+  $('cardScanStop').addEventListener('click', stopCardScanner);
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape' || !$('cardModal').classList.contains('show')) return;
+    if ($('cardScanBox').classList.contains('show')) stopCardScanner();
+    else closeCardModal();
   });
 
   $('stockList').addEventListener('click', function (ev) {

@@ -8,7 +8,8 @@
   var $ = function (id) { return document.getElementById(id); };
   var APP = {
     pin: '', player: null, tab: 'slots', betSlots: 10, betClaw: 15,
-    busyGame: null, loginBusy: false, bagSig: '', toastTimer: null
+    busyGame: null, loginBusy: false, bagSig: '', toastTimer: null,
+    scanOpen: false, scanner: null
   };
   var loginPin = '';
   var SRC_NAME = { slots: 'Слоты', claw: 'Хватайка', roulette: 'Рулетка' };
@@ -82,7 +83,7 @@
     d.classList.add('shake');
   }
   function padPress(k) {
-    if (APP.loginBusy) return;
+    if (APP.loginBusy || APP.scanOpen) return;
     if (k === 'back') { loginPin = loginPin.slice(0, -1); renderDots(); setLoginMsg(''); return; }
     if (k === 'clear') { loginPin = ''; renderDots(); setLoginMsg(''); return; }
     if (!/^\d$/.test(String(k)) || loginPin.length >= 4) return;
@@ -110,8 +111,110 @@
     }
   }
 
+  /* ================= D-код (3×3 матрица) ================= */
+  function mSetScanMsg(text, cls) {
+    var el = $('mScanMsg');
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'm-msg ' + (cls || '');
+  }
+
+  function mLocalizeScanStatus(msg) {
+    var text = String(msg || '');
+    if (text.indexOf('⏳') === 0) return '⏳ Включаем камеру…';
+    if (text.indexOf('🔍') === 0) return '🔍 Поднеси карточку с D-кодом к камере';
+    if (text.indexOf('⚡') === 0) {
+      var m = text.match(/GRID-\d+/);
+      return '⚡ Распознаём D-код' + (m ? ' ' + m[0] : '') + '…';
+    }
+    return text;
+  }
+
+  function mStopScanner() {
+    var sc = APP.scanner;
+    APP.scanner = null;
+    if (sc) { try { sc.stop(); } catch (e) {} }
+  }
+
+  function closeScan() {
+    APP.scanOpen = false;
+    mStopScanner();
+    var login = $('mLogin');
+    if (login) login.classList.remove('scanning');
+    if ($('mScanRetry')) $('mScanRetry').classList.add('hidden');
+    mSetScanMsg('', '');
+  }
+
+  function scanError(err) {
+    APP.scanner = null;
+    var name = (err && err.name) || '';
+    var text = 'Не удалось открыть камеру. Разреши доступ или введи PIN.';
+    if (name === 'NotAllowedError' || name === 'SecurityError') text = 'Доступ к камере запрещён. Разреши камеру в браузере или введи PIN.';
+    else if (name === 'NotFoundError' || name === 'OverconstrainedError') text = 'Камера не найдена. Введи PIN вручную.';
+    else if (err && err.message) text = 'Не удалось открыть камеру: ' + err.message;
+    mSetScanMsg('❌ ' + text, 'err');
+    if ($('mScanRetry')) $('mScanRetry').classList.remove('hidden');
+  }
+
+  function startScan() {
+    if (!APP.scanOpen || APP.loginBusy || $('mLogin').classList.contains('hidden')) return;
+    if (!window.SmartDropScanner) { mSetScanMsg('❌ Сканер D-кода не загружен', 'err'); return; }
+    mStopScanner();
+    if ($('mScanRetry')) $('mScanRetry').classList.add('hidden');
+    mSetScanMsg('⏳ Включаем камеру…', '');
+    var scanner = new window.SmartDropScanner({
+      videoElement: $('mScanVideo'),
+      canvasElement: $('mScanCanvas'),
+      fps: 6,
+      holdFrames: 2,
+      onStatus: function (msg) {
+        if (APP.scanner !== scanner || APP.loginBusy) return;
+        mSetScanMsg(mLocalizeScanStatus(msg), '');
+      },
+      onDetected: function (codeStr) {
+        if (APP.scanner !== scanner) return;
+        submitCardCode(codeStr);
+      },
+      onError: function (err) {
+        if (APP.scanner !== scanner) return;
+        scanError(err);
+      }
+    });
+    APP.scanner = scanner;
+    scanner.start();
+  }
+
+  function openScan() {
+    if (APP.loginBusy || $('mLogin').classList.contains('hidden')) return;
+    APP.scanOpen = true;
+    loginPin = '';
+    renderDots();
+    setLoginMsg('', '');
+    $('mLogin').classList.add('scanning');
+    startScan();
+  }
+
+  async function submitCardCode(code) {
+    if (APP.loginBusy || !APP.scanOpen) return;
+    APP.loginBusy = true;
+    APP.scanner = null;
+    mSetScanMsg('⚡ D-код ' + code + ' — проверяем…', '');
+    try {
+      var res = await api('/api/player/login', { method: 'POST', body: JSON.stringify({ card_code: code }) });
+      APP.loginBusy = false;
+      enterApp(res.player, true);
+    } catch (e) {
+      APP.loginBusy = false;
+      if (APP.scanOpen) {
+        mSetScanMsg('❌ ' + (e.message || 'Не удалось войти по D-коду'), 'err');
+        if ($('mScanRetry')) $('mScanRetry').classList.remove('hidden');
+      }
+    }
+  }
+
   function enterApp(player, remember) {
     APP.loginBusy = false;
+    closeScan();
     APP.player = player;
     APP.pin = String(player.pin || loginPin);
     if (remember) savePin(APP.pin);
@@ -126,6 +229,7 @@
   }
 
   function showLogin(msg, cls) {
+    closeScan();
     APP.player = null;
     APP.pin = '';
     APP.bagSig = '';
@@ -340,8 +444,16 @@
     });
   }
 
+  if ($('mScanBtn')) $('mScanBtn').addEventListener('click', openScan);
+  if ($('mScanBack')) $('mScanBack').addEventListener('click', closeScan);
+  if ($('mScanRetry')) $('mScanRetry').addEventListener('click', startScan);
+
   document.addEventListener('keydown', function (ev) {
     if ($('mLogin').classList.contains('hidden')) return;
+    if (APP.scanOpen) {
+      if (ev.key === 'Escape') { ev.preventDefault(); closeScan(); }
+      return;
+    }
     if (ev.key >= '0' && ev.key <= '9' && ev.key.length === 1) { ev.preventDefault(); padPress(ev.key); }
     else if (ev.key === 'Backspace') { ev.preventDefault(); padPress('back'); }
     else if (ev.key === 'Escape') { padPress('clear'); }
@@ -394,5 +506,9 @@
   setInterval(pollPlayer, 4000);
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) pollPlayer();
+    if (APP.scanOpen && !$('mLogin').classList.contains('hidden')) {
+      if (document.hidden) mStopScanner();
+      else startScan();
+    }
   });
 })();
