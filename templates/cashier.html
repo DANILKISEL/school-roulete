@@ -60,7 +60,37 @@
         <button class="btn btn-gold btn-sm btn-block" id="copyPinBtn" type="button">📋 Скопировать PIN</button>
       </div>
 
-      <p class="panel-sub" style="margin-top:12px">1 смартик = 10 ₽. PIN вводится на любом автомате и на телефоне <b>smartdrop.ki-link.ru/m</b>.</p>
+      <p class="panel-sub" style="margin-top:12px">1 смартик = 10 ₽. PIN вводится на любом автомате и на телефоне <b>{{ site }}/m</b>.</p>
+    </div>
+
+    <!-- Д-код ваучера: +5 смартиков -->
+    <div class="panel card voucher-panel">
+      <div class="panel-head">
+        <div class="panel-title">🥞 Д-код ваучера</div>
+        <span class="chip chip-gold">+5 🪙</span>
+      </div>
+      <div class="voucher-who" id="voucherWho">Выбери игрока в списке ниже — кликни по его карточке</div>
+      <label class="field-label" for="voucherInput">🥞 Ввести Д-КОД (например D-186)</label>
+      <div class="voucher-row">
+        <input class="input" id="voucherInput" maxlength="16" placeholder="D-186 / GRID-186 / 186" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="voucher-actions">
+        <button class="btn btn-gold btn-sm" id="voucherRedeemBtn" type="button">Активировать +5 🪙</button>
+        <button class="btn btn-sm" id="voucherScanBtn" type="button">📷 Сканировать Д-код</button>
+      </div>
+      <div class="voucher-msg" id="voucherMsg"></div>
+      <div class="voucher-scan" id="voucherScanBox">
+        <div class="voucher-scan-frame">
+          <video id="voucherScanVideo" muted playsinline></video>
+          <canvas id="voucherScanCanvas" width="240" height="240"></canvas>
+        </div>
+        <div class="voucher-msg" id="voucherScanMsg"></div>
+        <div class="voucher-scan-actions">
+          <button class="btn btn-sm hidden" id="voucherScanRetry" type="button">🔄 Сканировать ещё раз</button>
+          <button class="btn btn-sm" id="voucherScanStop" type="button">← Закрыть камеру</button>
+        </div>
+      </div>
+      <div class="field-hint">Один Д-код = один раз • D-001…D-510 • сканер принимает GRID-186</div>
     </div>
 
     <div class="panel card">

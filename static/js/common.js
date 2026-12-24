@@ -17,7 +17,13 @@
     pinBuf: '',
     pinBusy: false,
     pinOverlayOpen: false,
+    voucherBusy: false,
     scan: { open: false, scanner: null },
+    screensaver: {
+      enabled: false, active: false, el: null, els: null,
+      idleMs: 90000, idleTimer: null, clockTimer: null, pollTimer: null,
+      fetching: false,
+    },
   };
 
   function termLabel() {
@@ -99,6 +105,10 @@
         '</div>' +
       '</div>' +
       '<div class="tb-right">' +
+        '<form class="tb-voucher" id="tbVoucherForm" autocomplete="off">' +
+          '<input class="tb-voucher-input" id="tbVoucherInput" type="text" maxlength="16" placeholder="🥞 Ввести Д-КОД (например D-186)" aria-label="🥞 Ввести Д-КОД (например D-186)" title="🥞 Ввести Д-КОД (например D-186)" autocomplete="off" spellcheck="false">' +
+          '<button class="tb-voucher-btn" id="tbVoucherBtn" type="submit">Активировать +5 🪙</button>' +
+        '</form>' +
         '<div class="tb-player">' +
           '<div class="tb-ava">🎮</div>' +
           '<div><div class="tb-nick" id="tbNick">Гость</div><div class="tb-pin" id="tbPin">PIN — — — —</div></div>' +
@@ -111,6 +121,52 @@
     document.getElementById('tbTerm').textContent = termLabel();
     document.getElementById('tbPrizesBtn').addEventListener('click', openPrizes);
     document.getElementById('tbExitBtn').addEventListener('click', function () { logout(); });
+    const vForm = document.getElementById('tbVoucherForm');
+    if (vForm) vForm.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      redeemTerminalVoucher();
+    });
+  }
+
+  async function redeemTerminalVoucher() {
+    if (state.voucherBusy) return;
+    if (!state.pin) {
+      toast('Сначала войди по PIN или D-коду', 'err');
+      const vInput = document.getElementById('tbVoucherInput');
+      if (vInput) vInput.focus();
+      return;
+    }
+    const input = document.getElementById('tbVoucherInput');
+    const btn = document.getElementById('tbVoucherBtn');
+    const raw = String((input && input.value) || '').trim();
+    if (!raw) {
+      toast('Введи Д-код, например D-186', 'err');
+      if (input) input.focus();
+      return;
+    }
+    state.voucherBusy = true;
+    if (btn) { btn.disabled = true; btn.textContent = 'Активируем…'; }
+    try {
+      const res = await fetch('/api/voucher/redeem', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin: state.pin, voucher: raw }),
+      });
+      let data = null;
+      try { data = await res.json(); } catch (e) { data = null; }
+      if (!res.ok || !data || data.ok === false) {
+        throw new Error((data && data.error) || 'Не удалось активировать Д-код');
+      }
+      if (input) input.value = '';
+      if (data.player) setPlayer(data.player);
+      else refresh();
+      toast('🥞 Д-код активирован! +5 🪙 • баланс ' + money(data.balance), 'ok', 4200);
+    } catch (e) {
+      toast('🥞 ' + (e.message || 'Не удалось активировать Д-код'), 'err');
+    } finally {
+      state.voucherBusy = false;
+      if (btn) { btn.disabled = false; btn.textContent = 'Активировать +5 🪙'; }
+    }
   }
 
   function renderTopbar() {
@@ -222,6 +278,7 @@
 
   function showPin(msg, type) {
     if (!pinEls) return;
+    hideScreensaver();
     closeScan();
     state.pinOverlayOpen = true;
     pinEls.root.classList.add('show');
@@ -237,6 +294,202 @@
     pinEls.root.classList.remove('show');
     state.pinBuf = '';
     renderPinDots();
+  }
+
+  /* ---------------- Скринсейвер терминала ---------------- */
+  function buildScreensaver() {
+    const root = document.createElement('div');
+    root.className = 'saver-overlay';
+    root.id = 'sdSaver';
+    root.setAttribute('aria-hidden', 'true');
+    root.innerHTML =
+      '<div class="saver-bg" aria-hidden="true">' +
+        '<div class="saver-grid"></div>' +
+        '<div class="saver-orb o1"></div>' +
+        '<div class="saver-orb o2"></div>' +
+        '<div class="saver-orb o3"></div>' +
+      '</div>' +
+      '<div class="saver-inner">' +
+        '<header class="saver-head">' +
+          '<div class="saver-brand">' +
+            '<div class="saver-logo">⚡</div>' +
+            '<div>' +
+              '<div class="saver-name">СМАРТ-ДРОП 2026 <span>× KISELGRAM</span></div>' +
+              '<div class="saver-tag">Благотворительная ярмарка • Класс №6 • 25 декабря 2026</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="saver-clock"><b id="sdSaverClock">--:--</b><span>14:00–17:00</span></div>' +
+        '</header>' +
+        '<div class="saver-hero">' +
+          '<div class="saver-kicker"><i></i> LIVE СТАТИСТИКА ЯРМАРКИ</div>' +
+          '<h1 class="saver-title">ИГРАЙ <span>•</span> ВЫИГРЫВАЙ <span>•</span> ПОМОГАЙ</h1>' +
+          '<p class="saver-sub">Слоты • Brawl Хватайка • Рулетка. 1 смартик = 10 ₽ — все призы ждут в Классе №6.</p>' +
+        '</div>' +
+        '<div class="saver-stats">' +
+          '<div class="saver-stat s-cyan"><div class="saver-stat-ico">👥</div><div class="saver-stat-body"><b id="sdSaverPlayers">0</b><span>Игроков</span></div></div>' +
+          '<div class="saver-stat s-gold"><div class="saver-stat-ico">🎮</div><div class="saver-stat-body"><b id="sdSaverGames">0</b><span>Игр сыграно</span></div></div>' +
+          '<div class="saver-stat s-purple"><div class="saver-stat-ico">🎁</div><div class="saver-stat-body"><b id="sdSaverPrizes">0</b><span>Призов выиграно</span></div></div>' +
+          '<div class="saver-stat s-pink"><div class="saver-stat-ico">👑</div><div class="saver-stat-body"><b id="sdSaverJackpots">0</b><span>Джекпотов</span></div></div>' +
+          '<div class="saver-stat s-green"><div class="saver-stat-ico">🎒</div><div class="saver-stat-body"><b id="sdSaverUnclaimed">0</b><span>Ждут в Классе</span></div></div>' +
+          '<div class="saver-stat s-orange"><div class="saver-stat-ico">🍬</div><div class="saver-stat-body"><b id="sdSaverStock">0</b><span>Конфет осталось</span></div></div>' +
+        '</div>' +
+        '<div class="saver-live"><span class="saver-live-dot"></span><span id="sdSaverFeed">Загружаем статистику ярмарки…</span></div>' +
+        '<button class="saver-play" id="sdSaverPlay" type="button">' +
+          '<span class="saver-play-ico">▶</span><span>НАЖМИ, ЧТОБЫ ИГРАТЬ</span>' +
+        '</button>' +
+        '<div class="saver-note">🎟 PIN выдаёт кассир в <b>Классе №6</b> • 📷 или отсканируй D-код карточки</div>' +
+      '</div>';
+    document.body.appendChild(root);
+
+    const s = state.screensaver;
+    s.el = root;
+    s.els = {
+      clock: root.querySelector('#sdSaverClock'),
+      players: root.querySelector('#sdSaverPlayers'),
+      games: root.querySelector('#sdSaverGames'),
+      prizes: root.querySelector('#sdSaverPrizes'),
+      jackpots: root.querySelector('#sdSaverJackpots'),
+      unclaimed: root.querySelector('#sdSaverUnclaimed'),
+      stock: root.querySelector('#sdSaverStock'),
+      feed: root.querySelector('#sdSaverFeed'),
+    };
+    root.querySelector('#sdSaverPlay').addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      wakeScreensaver();
+    });
+    root.addEventListener('click', function (ev) {
+      if (ev.target.closest('button, a')) return;
+      wakeScreensaver();
+    });
+  }
+
+  function updateSaverClock() {
+    const s = state.screensaver;
+    if (!s.els || !s.els.clock) return;
+    const d = new Date();
+    s.els.clock.textContent =
+      String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  function renderSaverStats(data) {
+    const s = state.screensaver;
+    if (!s.els || !data) return;
+    const m = data.main || {};
+    const set = function (el, val) { if (el) el.textContent = val; };
+    set(s.els.players, money(m.players));
+    set(s.els.games, money(m.games));
+    set(s.els.prizes, money(m.physical_prizes));
+    set(s.els.jackpots, money(m.jackpots));
+    set(s.els.unclaimed, money(m.unclaimed));
+
+    const stock = Array.isArray(data.stock) ? data.stock : [];
+    let left = 0;
+    stock.forEach(function (row) { left += Math.max(0, Number(row.stock) || 0); });
+    set(s.els.stock, money(left));
+
+    const wins = Array.isArray(data.recent_wins) ? data.recent_wins : [];
+    let feed = 'Сделай первый ход — статистика ярмарки обновится сразу';
+    if (wins.length) {
+      const w = wins[0] || {};
+      feed = (w.emoji || '🎁') + ' ' + (w.nickname || 'Игрок') + ' — ' +
+        (w.title || w.name || 'приз') + (w.is_jackpot ? ' • ДЖЕКПОТ!' : '') +
+        (w.time ? ' • ' + w.time : '');
+    }
+    set(s.els.feed, feed);
+  }
+
+  async function pollSaver() {
+    const s = state.screensaver;
+    if (!s.active || document.hidden || s.fetching) return;
+    s.fetching = true;
+    try {
+      const res = await fetch('/api/stats/live', {
+        cache: 'no-store',
+        headers: { 'Accept': 'application/json' },
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (s.active && data && data.success !== false) renderSaverStats(data);
+    } catch (e) {
+      /* тихо: на следующем тике попробуем снова */
+    } finally {
+      s.fetching = false;
+    }
+  }
+
+  function startSaverTimers() {
+    const s = state.screensaver;
+    updateSaverClock();
+    if (s.clockTimer) clearInterval(s.clockTimer);
+    if (s.pollTimer) clearInterval(s.pollTimer);
+    s.clockTimer = setInterval(updateSaverClock, 1000);
+    s.pollTimer = setInterval(pollSaver, 4000);
+    pollSaver();
+  }
+
+  function stopSaverTimers() {
+    const s = state.screensaver;
+    if (s.clockTimer) { clearInterval(s.clockTimer); s.clockTimer = null; }
+    if (s.pollTimer) { clearInterval(s.pollTimer); s.pollTimer = null; }
+  }
+
+  function showScreensaver() {
+    const s = state.screensaver;
+    if (!s.enabled || !s.el) return;
+    closePrizes();
+    hidePin();
+    if (s.idleTimer) { clearTimeout(s.idleTimer); s.idleTimer = null; }
+    s.active = true;
+    s.el.classList.add('show');
+    s.el.setAttribute('aria-hidden', 'false');
+    startSaverTimers();
+  }
+
+  function hideScreensaver() {
+    const s = state.screensaver;
+    if (!s.active) return;
+    s.active = false;
+    if (s.el) {
+      s.el.classList.remove('show');
+      s.el.setAttribute('aria-hidden', 'true');
+    }
+    stopSaverTimers();
+  }
+
+  function scheduleSaverIdle() {
+    const s = state.screensaver;
+    if (!s.enabled) return;
+    if (s.idleTimer) clearTimeout(s.idleTimer);
+    s.idleTimer = setTimeout(function () {
+      s.idleTimer = null;
+      if (document.hidden || s.active || state.pinBusy) {
+        scheduleSaverIdle();
+        return;
+      }
+      showScreensaver();
+    }, s.idleMs);
+  }
+
+  function wakeScreensaver() {
+    const s = state.screensaver;
+    if (!s.active) return;
+    hideScreensaver();
+    if (state.player) {
+      scheduleSaverIdle();
+    } else {
+      showPin('Введи PIN игрока — или отсканируй D-код карточки', 'info');
+      scheduleSaverIdle();
+    }
+  }
+
+  function bindSaverActivity() {
+    function activity() {
+      if (!state.screensaver.enabled || state.screensaver.active) return;
+      scheduleSaverIdle();
+    }
+    document.addEventListener('pointerdown', activity, true);
+    document.addEventListener('keydown', activity, true);
+    document.addEventListener('touchstart', activity, { capture: true, passive: true });
   }
 
   /* ---------------- D-код (3×3 матрица) ---------------- */
@@ -352,6 +605,7 @@
       safeSet('sd_pin', pin);
       setPlayer(d.player);
       hidePin();
+      scheduleSaverIdle();
       if (state.hooks.onLogin) { try { state.hooks.onLogin(d.player); } catch (e) {} }
     } catch (e) {
       if (state.scan.open) {
@@ -402,6 +656,7 @@
       safeSet('sd_pin', pin);
       setPlayer(d.player);
       hidePin();
+      scheduleSaverIdle();
       if (state.hooks.onLogin) { try { state.hooks.onLogin(d.player); } catch (e) {} }
     } catch (e) {
       state.pinBuf = '';
@@ -560,6 +815,18 @@
     state.hooks.onLogout = opts.onLogout || null;
     state.hooks.onLogin = opts.onLogin || null;
 
+    const saver = state.screensaver;
+    saver.enabled = !!opts.screensaver && params.get('screensaver') !== '0';
+    if (saver.enabled) {
+      const afkRaw = params.get('afk');
+      if (afkRaw !== null && afkRaw !== '') {
+        const afkSec = Number(afkRaw);
+        if (isFinite(afkSec) && afkSec > 0) saver.idleMs = Math.max(1, afkSec) * 1000;
+      }
+      buildScreensaver();
+      bindSaverActivity();
+    }
+
     if (!document.getElementById('sdPinOverlay')) {
       buildTopbar(opts.topbarHost || 'topbar', opts.gameTitle || 'ИГРА');
       buildPrizeModal();
@@ -574,6 +841,7 @@
     }, 5000);
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden && state.pin) refresh();
+      if (!document.hidden && saver.active) pollSaver();
       if (state.scan.open && state.pinOverlayOpen) {
         if (document.hidden) stopScan();
         else startScan();
@@ -587,13 +855,18 @@
         const d = await api('/api/player/' + encodeURIComponent(saved));
         setPlayer(d.player);
         hidePin();
+        scheduleSaverIdle();
         return;
       } catch (e) {
         state.pin = '';
         safeDel('sd_pin');
       }
     }
-    showPin('Касса в Классе №6 выдаст PIN за 10 секунд', 'info');
+    if (saver.enabled) {
+      showScreensaver();
+    } else {
+      showPin('Касса в Классе №6 выдаст PIN за 10 секунд', 'info');
+    }
   }
 
   window.SD = {
@@ -607,6 +880,10 @@
     logout: logout,
     openPrizes: openPrizes,
     isLoggedIn: function () { return !!state.player; },
+    showPin: showPin,
+    showScreensaver: showScreensaver,
+    hideScreensaver: hideScreensaver,
+    screensaverActive: function () { return state.screensaver.active; },
     modalOpen: function () { return prizeModalOpen() || state.pinOverlayOpen; },
     pinOverlayOpen: function () { return state.pinOverlayOpen; },
     player: function () { return state.player; },

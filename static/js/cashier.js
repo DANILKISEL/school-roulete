@@ -14,6 +14,9 @@
   let search = '';
   let newPin = '';
   let busy = false;
+  let selectedPin = null;
+  let voucherBusy = false;
+  let voucherScanner = null;
 
   /* ---------------- Часы ---------------- */
   function tickClock() {
@@ -34,9 +37,13 @@
       players = d.players || [];
       stock = d.stock || [];
       summary = d.summary || summary;
+      if (selectedPin && !players.some(function (p) { return String(p.pin) === String(selectedPin); })) {
+        selectedPin = null;
+      }
       renderSummary();
       renderPlayers();
       renderStock();
+      renderVoucherUI();
     } catch (e) {
       if (force) $('playersList').innerHTML = '<div class="p-empty">Нет связи с сервером. Проверь, запущен ли app.py.</div>';
     }
@@ -66,7 +73,7 @@
         }).join('')
       : '<span class="p-no-prizes">Призов к выдаче нет</span>';
 
-    return '<div class="p-card" data-pin="' + esc(p.pin) + '">' +
+    return '<div class="p-card' + (String(p.pin) === String(selectedPin) ? ' selected' : '') + '" data-pin="' + esc(p.pin) + '">' +
       '<div class="p-top">' +
         '<div class="p-id">' +
           '<div class="p-ava">🎮</div>' +
@@ -213,6 +220,7 @@
         method: 'POST', body: JSON.stringify({ nickname: nickname, deposit: deposit }),
       });
       newPin = d.player.pin;
+      selectedPin = d.player.pin;
       $('newPinDigits').textContent = newPin;
       $('newPinWho').textContent = d.player.nickname + ' • старт ' + d.player.balance + ' 🪙';
       $('newPinBox').classList.remove('hidden');
@@ -224,6 +232,174 @@
     } finally {
       busy = false;
       $('createBtn').disabled = false;
+    }
+  }
+
+  /* ---------------- Д-код ваучера (+5 смартиков) ---------------- */
+  function selectedPlayer() {
+    if (!selectedPin) return null;
+    return players.filter(function (p) { return String(p.pin) === String(selectedPin); })[0] || null;
+  }
+
+  function selectPlayer(pin) {
+    if (!pin) return;
+    selectedPin = String(pin);
+    renderPlayers();
+    renderVoucherUI();
+  }
+
+  function renderVoucherUI() {
+    const who = $('voucherWho');
+    const p = selectedPlayer();
+    if (who) {
+      who.innerHTML = p
+        ? 'Выбран игрок: <b>' + esc(p.nickname) + '</b> • PIN ' + esc(p.pin) +
+          ' • баланс ' + money(p.balance) + ' 🪙'
+        : 'Выбери игрока в списке ниже — кликни по его карточке';
+    }
+    const rb = $('voucherRedeemBtn');
+    const sb = $('voucherScanBtn');
+    if (rb) rb.disabled = voucherBusy;
+    if (sb) sb.disabled = voucherBusy;
+  }
+
+  function setVoucherBusy(b) {
+    voucherBusy = !!b;
+    renderVoucherUI();
+  }
+
+  function setVoucherMsg(text, cls) {
+    const el = $('voucherMsg');
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'voucher-msg' + (cls ? ' ' + cls : '');
+  }
+
+  function setVoucherScanMsg(text, cls) {
+    const el = $('voucherScanMsg');
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'voucher-msg' + (cls ? ' ' + cls : '');
+  }
+
+  function localizeVoucherScanStatus(msg) {
+    const text = String(msg || '');
+    if (text.indexOf('⏳') === 0) return '⏳ Включаем камеру…';
+    if (text.indexOf('🔍') === 0) return '🔍 Поднеси Д-код ваучера к камере';
+    if (text.indexOf('⚡') === 0) {
+      const m = text.match(/GRID-\d+/);
+      return '⚡ Распознаём Д-код' + (m ? ' ' + m[0] : '') + '…';
+    }
+    return text;
+  }
+
+  function stopVoucherScanner(hideBox) {
+    const sc = voucherScanner;
+    voucherScanner = null;
+    if (sc) { try { sc.stop(); } catch (e) {} }
+    if (hideBox !== false) {
+      if ($('voucherScanBox')) $('voucherScanBox').classList.remove('show');
+      if ($('voucherScanRetry')) $('voucherScanRetry').classList.add('hidden');
+    }
+  }
+
+  function startVoucherScanner() {
+    if (voucherBusy) return;
+    const p = selectedPlayer();
+    if (!p) {
+      const msg = 'Сначала выбери игрока в списке';
+      setVoucherMsg(msg, 'err');
+      SD.toast(msg, 'err');
+      return;
+    }
+    if (!window.SmartDropScanner) {
+      SD.toast('Сканер Д-кода не загружен', 'err');
+      return;
+    }
+    stopVoucherScanner(true);
+    setVoucherScanMsg('⏳ Включаем камеру…', 'info');
+    $('voucherScanBox').classList.add('show');
+    const scanner = new window.SmartDropScanner({
+      videoElement: $('voucherScanVideo'),
+      canvasElement: $('voucherScanCanvas'),
+      fps: 6,
+      holdFrames: 2,
+      onStatus: function (msg) {
+        if (voucherScanner !== scanner) return;
+        setVoucherScanMsg(localizeVoucherScanStatus(msg), 'info');
+      },
+      onDetected: function (codeStr) {
+        if (voucherScanner !== scanner) return;
+        voucherScanner = null;
+        try { scanner.stop(); } catch (e) {}
+        $('voucherInput').value = codeStr;
+        setVoucherScanMsg('⚡ Распознан ' + codeStr + ' — активируем…', 'info');
+        redeemVoucher(codeStr, true);
+      },
+      onError: function (err) {
+        if (voucherScanner !== scanner) return;
+        voucherScanner = null;
+        const name = (err && err.name) || '';
+        let text = 'Не удалось открыть камеру.';
+        if (name === 'NotAllowedError' || name === 'SecurityError') text = 'Доступ к камере запрещён. Разреши камеру в браузере.';
+        else if (name === 'NotFoundError' || name === 'OverconstrainedError') text = 'Камера не найдена.';
+        else if (err && err.message) text = 'Ошибка камеры: ' + err.message;
+        setVoucherScanMsg('❌ ' + text, 'err');
+        $('voucherScanRetry').classList.remove('hidden');
+      },
+    });
+    voucherScanner = scanner;
+    scanner.start();
+  }
+
+  async function redeemVoucher(raw, fromScan) {
+    if (voucherBusy) return;
+    const p = selectedPlayer();
+    if (!p) {
+      const msg = 'Сначала выбери игрока в списке';
+      setVoucherMsg(msg, 'err');
+      SD.toast(msg, 'err');
+      return;
+    }
+    const input = $('voucherInput');
+    const voucher = String(raw !== undefined ? raw : (input && input.value) || '').trim();
+    if (!voucher) {
+      setVoucherMsg('Введи Д-код, например D-186', 'err');
+      if (input) input.focus();
+      return;
+    }
+    setVoucherBusy(true);
+    setVoucherMsg('⏳ Активируем Д-код ' + voucher + '…', 'info');
+    if (fromScan) setVoucherScanMsg('⏳ Активируем ' + voucher + '…', 'info');
+    try {
+      const res = await fetch('/api/voucher/redeem', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin: p.pin, voucher: voucher }),
+      });
+      let data = null;
+      try { data = await res.json(); } catch (e) { data = null; }
+      if (!res.ok || !data || data.ok === false) {
+        throw new Error((data && data.error) || 'Не удалось активировать Д-код');
+      }
+      if (input) input.value = '';
+      stopVoucherScanner(true);
+      const okMsg = data.message || '🥞 Активирован Д-код (+5 🪙)';
+      setVoucherMsg('✅ ' + okMsg + ' • баланс ' + money(data.balance) + ' 🪙', 'ok');
+      SD.toast(okMsg + ' • баланс ' + money(data.balance) + ' 🪙', 'ok', 4500);
+      await loadOverview(true);
+    } catch (e) {
+      const errMsg = e.message || 'Не удалось активировать Д-код';
+      setVoucherMsg('❌ ' + errMsg, 'err');
+      if (fromScan) {
+        setVoucherScanMsg('❌ ' + errMsg, 'err');
+        $('voucherScanBox').classList.add('show');
+        $('voucherScanRetry').classList.remove('hidden');
+      } else {
+        SD.toast(errMsg, 'err');
+      }
+    } finally {
+      setVoucherBusy(false);
     }
   }
 
@@ -410,11 +586,23 @@
     const card = ev.target.closest('.p-card');
     if (!card) return;
     const pin = card.getAttribute('data-pin');
-    if (ev.target.closest('[data-card]')) { openCardModal(pin); return; }
+    if (ev.target.closest('[data-card]')) { selectPlayer(pin); openCardModal(pin); return; }
     const q = ev.target.closest('.q-btn');
-    if (q) { adjust(pin, Number(q.getAttribute('data-amount'))); return; }
+    if (q) { selectPlayer(pin); adjust(pin, Number(q.getAttribute('data-amount'))); return; }
     const claim = ev.target.closest('[data-claim]');
-    if (claim && !claim.disabled) { claimPrizes(pin); }
+    if (claim && !claim.disabled) { selectPlayer(pin); claimPrizes(pin); return; }
+    selectPlayer(pin);
+  });
+
+  $('voucherRedeemBtn').addEventListener('click', function () { redeemVoucher(undefined, false); });
+  $('voucherInput').addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter') { ev.preventDefault(); redeemVoucher(undefined, false); }
+  });
+  $('voucherScanBtn').addEventListener('click', startVoucherScanner);
+  $('voucherScanRetry').addEventListener('click', startVoucherScanner);
+  $('voucherScanStop').addEventListener('click', function () {
+    stopVoucherScanner(true);
+    setVoucherScanMsg('', 'info');
   });
 
   $('cardModalClose').addEventListener('click', closeCardModal);
@@ -431,7 +619,13 @@
   $('cardScanRetry').addEventListener('click', startCardScanner);
   $('cardScanStop').addEventListener('click', stopCardScanner);
   document.addEventListener('keydown', function (ev) {
-    if (ev.key !== 'Escape' || !$('cardModal').classList.contains('show')) return;
+    if (ev.key !== 'Escape') return;
+    if ($('voucherScanBox').classList.contains('show')) {
+      stopVoucherScanner(true);
+      setVoucherScanMsg('', 'info');
+      return;
+    }
+    if (!$('cardModal').classList.contains('show')) return;
     if ($('cardScanBox').classList.contains('show')) stopCardScanner();
     else closeCardModal();
   });

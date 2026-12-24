@@ -60,6 +60,13 @@ body.cash-page { min-height: 100vh; padding-bottom: 28px; }
 .p-card {
   padding: 14px 16px; border-radius: 18px; background: rgba(255, 255, 255, .035);
   border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px;
+  cursor: pointer; transition: border-color .12s ease, background-color .12s ease;
+}
+.p-card:hover { border-color: rgba(255, 255, 255, .22); }
+.p-card.selected {
+  border-color: rgba(251, 191, 36, .75);
+  background: linear-gradient(180deg, rgba(251, 191, 36, .10) 0%, rgba(255, 255, 255, .03) 100%);
+  box-shadow: inset 3px 0 0 #FBBF24;
 }
 .p-card.flash { border-color: var(--cyan); }
 .p-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -122,6 +129,38 @@ body.cash-page { min-height: 100vh; padding-bottom: 28px; }
 .stock-total b { color: var(--gold); font-size: 18px; font-variant-numeric: tabular-nums; }
 .rules-note { padding: 12px 14px; border-radius: 15px; font-size: 12.5px; font-weight: 700; line-height: 1.5; color: var(--muted); background: rgba(168, 85, 247, .08); border: 1px solid rgba(168, 85, 247, .3); }
 .rules-note b { color: #E9D5FF; }
+
+/* ---------- Д-код ваучера ---------- */
+.voucher-panel { border-color: rgba(251, 191, 36, .38); }
+.voucher-who {
+  margin-bottom: 10px; padding: 9px 11px; border-radius: 12px; font-size: 12.5px; font-weight: 700; line-height: 1.35;
+  color: #FDE68A; background: rgba(251, 191, 36, .08); border: 1px solid rgba(251, 191, 36, .3);
+}
+.voucher-who b { color: #FFF7DB; }
+.voucher-panel .field-label { display: block; margin-bottom: 5px; }
+.voucher-row .input { text-transform: uppercase; font-weight: 800; letter-spacing: .04em; }
+.voucher-row .input::placeholder { text-transform: none; letter-spacing: 0; }
+.voucher-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+.voucher-actions .btn { flex: 1 1 auto; font-size: 12px; padding: 9px 10px; }
+.voucher-msg { min-height: 0; font-size: 12px; font-weight: 800; line-height: 1.35; color: var(--muted); }
+.voucher-msg:not(:empty) { margin-top: 8px; }
+.voucher-msg.info { color: #BAE6FD; }
+.voucher-msg.ok { color: #86EFAC; }
+.voucher-msg.err { color: #FCA5A5; }
+.voucher-scan {
+  display: none; flex-direction: column; align-items: center; gap: 8px; margin-top: 10px; padding: 10px;
+  border-radius: 14px; background: rgba(56, 189, 248, .06); border: 1px solid rgba(56, 189, 248, .3);
+}
+.voucher-scan.show { display: flex; }
+.voucher-scan-frame {
+  position: relative; width: min(100%, 240px); aspect-ratio: 1 / 1; border-radius: 14px; overflow: hidden;
+  background: #05080F; border: 1.5px solid rgba(56, 189, 248, .35);
+}
+.voucher-scan-frame video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.voucher-scan-frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.voucher-scan .voucher-msg { margin: 0; }
+.voucher-scan-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.voucher-scan-actions .hidden { display: none; }
 
 /* ---------- D-код (3×3 матрица) ---------- */
 .p-card-btn {
