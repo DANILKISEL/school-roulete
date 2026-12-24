@@ -1,0 +1,23 @@
+services:
+  smartdrop:
+    build: .
+    container_name: smartdrop
+    restart: always
+    ports:
+      - "127.0.0.1:6589:6589"
+    volumes:
+      - smartdrop_db:/app/instance
+    networks:
+      - kiselgram_default
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  smartdrop_db:
+
+networks:
+  kiselgram_default:
+    external: true

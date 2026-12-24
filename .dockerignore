@@ -1,0 +1,11 @@
+.git
+.gitignore
+.idea
+.venv
+.playwright-mcp
+__pycache__
+*.pyc
+instance
+.DS_Store
+main.py
+install
