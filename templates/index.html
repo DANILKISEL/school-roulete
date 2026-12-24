@@ -1,498 +1,460 @@
 <!DOCTYPE html>
 <html lang="ru">
+{% set brand = brand|default({'title': 'СМАРТ-ДРОП 2026', 'site': 'smartdrop.ki-link.ru', 'social': 'kiselgram.ru', 'claim_point': 'Класс № 5'}, true) %}
+<link rel="icon" href="data:,">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🎰 Казино</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Courier New', monospace;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>СМАРТ-ДРОП 2026 — Кибер-Слоты {{ term }}</title>
+<script src="/static/jsqr.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI Variable','Segoe UI',system-ui,sans-serif; }
+html, body { width: 100vw; height: 100vh; overflow: hidden; background: #06080c; color: #e2e8f0; }
+body.lite * { box-shadow: none !important; text-shadow: none !important; filter: none !important;
+              animation: none !important; transition: none !important; }
 
-        body {
-            background: linear-gradient(45deg, #0a0a0a, #1a1a1a);
-            color: #ffd700;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            overflow-x: hidden;
-        }
+/* Full-screen grid: left card config 1/4 | right slots 3/4 */
+.stage { display: grid; grid-template-columns: 270px 1fr; height: 100vh; gap: 0; }
 
-        .casino-header {
-            text-align: center;
-            margin-bottom: 30px;
-            padding: 20px;
-            border: 3px solid #ffd700;
-            border-radius: 15px;
-            background: rgba(0, 0, 0, 0.7);
-            width: 100%;
-            max-width: 800px;
-            box-shadow: 0 0 30px rgba(255, 215, 0, 0.3);
-        }
+/* ---------- LEFT: card configuration (1/4) ---------- */
+.cardpanel { background: #0a0d1a; border-right: 2px solid rgba(0,211,238,.35);
+             display: flex; flex-direction: column; padding: 26px; overflow-y: auto; }
+.cardpanel .brand { font-size: 15px; font-weight: 900; letter-spacing: .16em; color: #00d2d3;
+                    text-transform: uppercase; margin-bottom: 6px; opacity: .95; }
+.cardpanel .term { font-size: 12px; color: #22d3ee; margin-bottom: 30px; }
 
-        h1 {
-            font-size: 2.5em;
-            color: #ffd700;
-            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
-            margin-bottom: 10px;
-            letter-spacing: 2px;
-        }
+.cardpanel h2 { font-size: 16px; color: #f1f5f9; margin: 20px 0 10px; border-bottom: 1px solid rgba(255,255,255,.08);
+                padding-bottom: 7px; letter-spacing: .06em; text-transform: uppercase; }
 
-        .win-guarantee {
-            color: #4CAF50;
-            font-size: 1.2em;
-            margin: 10px 0;
-            font-weight: bold;
-        }
+/* big touch-friendly card / PIN inputs */
+.card-inputs { display: flex; gap: 14px; align-items: center; margin-bottom: 20px; }
+.cardpanel input { width: 210px; padding: 18px; font-size: 36px; font-weight: 900; text-align: center;
+                   background: #040710; color: #f7b731; border: 3px solid #f7b731; border-radius: 14px;
+                   font-family: 'Courier New',monospace; letter-spacing: 5px; }
+.cardpanel input[type="password"] { color: #22d3ee; border-color: #22d3ee; }
+.cardpanel input::placeholder { color: rgba(255,255,255,.25); letter-spacing: 1px; }
 
-        .nav-buttons {
-            display: flex;
-            gap: 15px;
-            margin-top: 15px;
-            justify-content: center;
-        }
+.btn { cursor: pointer; border: none; border-radius: 12px; font-weight: 900; letter-spacing: .09em;
+       text-transform: uppercase; transition: transform .1s; }
+.btn:active { transform: scale(.96); }
+.btn:disabled { opacity: .55; cursor: not-allowed; filter: grayscale(.6); }
+.btn-dark { background: #0b0e17; color: #fff; border: 2px solid #22d3ee; color: #22d3ee;
+            padding: 18px; font-size: 17px; width: 100%; }
+.btn-gold { background: linear-gradient(135deg,#fbbf24,#f59e0b); color: #1d1202; padding: 18px;
+            font-size: 17px; width: 100%; }
 
-        .nav-btn {
-            padding: 10px 20px;
-            background: #8b0000;
-            color: #ffd700;
-            border: 2px solid #ffd700;
-            border-radius: 5px;
-            text-decoration: none;
-            font-weight: bold;
-            transition: all 0.3s;
-            cursor: pointer;
-        }
+/* QR unlock button */
+.btn-scan { background: linear-gradient(135deg,#22d3ee,#818cf8); color: #06101c; padding: 18px;
+            font-size: 16px; width: 100%; margin-top: 10px; }
 
-        .nav-btn:hover {
-            background: #ffd700;
-            color: #8b0000;
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(255, 215, 0, 0.3);
-        }
+.playerbox { margin-top: 12px; }
+.playerbox .lbl { font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: .1em; margin-bottom: 5px; }
+.playerbox .val { font-size: 17px; font-weight: 900; color: #f1f5f9; margin-bottom: 5px; word-break: break-all; }
+.playerbox .bal { font-size: 22px; color: #34d399; font-weight: 900; font-variant-numeric: tabular-nums; }
+.playerbox .pend { font-size: 13px; color: #fbbf24; margin-top: 7px; }
 
-        /* Классический дизайн слот-машины */
-        .slot-machine {
-            background: linear-gradient(145deg, #2a2a2a, #1a1a1a);
-            border: 15px solid #8b0000;
-            border-radius: 30px;
-            padding: 40px;
-            width: 100%;
-            max-width: 800px;
-            box-shadow:
-                0 0 50px rgba(139, 0, 0, 0.5),
-                inset 0 0 30px rgba(0, 0, 0, 0.8);
-            position: relative;
-            margin-bottom: 30px;
-        }
+.tiers { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 24px; }
+.tier { padding: 16px 12px; font-size: 16px; font-weight: 900; color: #fff;
+        background: #0b0e17; border: 2px solid var(--c); border-radius: 12px; text-align: left; }
+.tier small { display: block; font-size: 12px; color: #94a3b8; font-weight: 700; margin-top: 5px; letter-spacing: .1em; text-transform: uppercase; }
+.tier:disabled { opacity: .55; cursor: not-allowed; }
+.tier:not(:disabled):active { background: var(--c); color: #111; }
 
-        .slot-machine::before {
-            content: '';
-            position: absolute;
-            top: 10px;
-            left: 10px;
-            right: 10px;
-            bottom: 10px;
-            border: 5px solid #ffd700;
-            border-radius: 20px;
-            pointer-events: none;
-        }
+.hint { margin-top: auto; font-size: 12px; color: #64748b; line-height: 1.55; }
 
-        .reels-container {
-            display: flex;
-            justify-content: center;
-            gap: 20px;
-            margin-bottom: 40px;
-            perspective: 1000px;
-        }
+/* ---------- RIGHT: slots machine (3/4) ---------- */
+.machinepanel { position: relative; background:
+  radial-gradient(circle at 20% 20%, #121c33, #06080c 60%);
+  display: flex; flex-direction: column; overflow: hidden; }
+.machinepanel::before { content:""; position:absolute; inset:0;
+  background-image:
+    linear-gradient(rgba(0,211,238,.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,211,238,.06) 1px, transparent 1px);
+  background-size: 40px 40px; pointer-events:none; z-index:0; opacity:.5; }
 
-        .reel {
-            width: 140px;
-            height: 140px;
-            background: #111;
-            border: 5px solid #444;
-            border-radius: 15px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 4em;
-            position: relative;
-            overflow: hidden;
-            transform-style: preserve-3d;
-        }
+.mach-header { position: relative; z-index: 2; padding: 22px 32px 0; display: flex;
+               justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+.mach-title { font-size: 20px; font-weight: 900; letter-spacing: .2em; color: #f1f5f9; text-transform: uppercase;
+              text-shadow: 0 0 14px rgba(251,191,36,.4); }
+.mach-sub { font-size: 12px; color: #00d2d3; font-weight: 800; text-transform: uppercase; letter-spacing: .12em; }
+.mach-prob { font-size: 11px; color: #94a3b8; margin-left: 10px; }
 
-        .reel::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: linear-gradient(180deg,
-                rgba(255, 215, 0, 0.1) 0%,
-                transparent 30%,
-                transparent 70%,
-                rgba(255, 215, 0, 0.1) 100%);
-            pointer-events: none;
-        }
+.reels-wrap { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center;
+              justify-content: center; flex: 1; padding: 10px 30px 40px; }
+.reels { display: flex; gap: 16px; align-items: center; justify-content: center; margin-bottom: 26px; }
+.reel { width: 150px; height: 200px; background: #040710; border: 4px solid #1e293b;
+        border-radius: 14px; display: flex; align-items: center; justify-content: center;
+        font-size: 80px; color: #f1f5f9; position: relative; overflow: hidden; box-shadow: inset 0 0 40px rgba(0,0,0,.6); }
+.reel::after { content:""; position:absolute; inset:0; border-radius:14px;
+               border: 1px solid rgba(255,255,255,.08); pointer-events:none; }
 
-        .reel-symbol {
-            animation: spin 0.1s linear infinite;
-        }
+/* Lever - right side, visual only */
+.lever-wrap { position: absolute; top: 110px; right: -42px; z-index: 10; width: 90px; height: 300px; }
+.lever { position: absolute; top: 140px; left: 50%; transform: translateX(-50%) rotate(-12deg);
+         transform-origin: bottom center; width: 44px; height: 190px; transition: transform .35s cubic-bezier(.2,1.2,.4,1); }
+.lever.pole { top: 130px; width: 12px; height: 160px; background: #0b0e17; border: 2px solid #1e293b; border-radius: 6px;
+              left: 50%; transform: translateX(-50%); z-index: 1; box-shadow: inset 0 0 20px rgba(0,0,0,.8); }
+.lever.handle { width: 46px; height: 150px; background: linear-gradient(180deg,#1e293b,#0f172a);
+                border: 3px solid #fbbf24; border-radius: 8px; z-index: 2; box-shadow: 0 0 20px rgba(251,191,36,.35),
+                inset 0 0 20px rgba(0,0,0,.6); position: relative; }
+.lever.handle::before { content:""; position:absolute; top:10px; left:10px; right:10px; bottom:10px;
+   border: 1px solid rgba(251,191,36,.3); border-radius: 6px; pointer-events:none; }
+.lever.handle::after { content:""; position:absolute; top:18px; left:18px; right:18px; bottom:42px;
+   background: linear-gradient(135deg, rgba(251,191,36,.25), transparent); border-radius: 6px; pointer-events:none; }
+.lever.grip { position: absolute; bottom: -14px; left: 50%; transform: translateX(-50%);
+   width: 56px; height: 26px; background: #fbbf24; border-radius: 14px 14px 0 0; box-shadow: 0 0 14px rgba(251,191,36,.6); }
+.lever.base { position: absolute; bottom: -30px; left: 50%; transform: translateX(-50%);
+   width: 30px; height: 14px; background: #0b0e17; border: 2px solid #1e293b; border-radius: 4px; z-index: 0; }
+.lever.pulled { transform: translateX(-50%) rotate(-38deg); }
 
-        @keyframes spin {
-            from { transform: translateY(-100px); }
-            to { transform: translateY(100px); }
-        }
+.lever-label { position: absolute; bottom: -52px; left: 50%; transform: translateX(-50%);
+   font-size: 11px; font-weight: 900; color: #fbbf24; letter-spacing: .14em; text-transform: uppercase;
+   white-space: nowrap; opacity: .8; pointer-events:none; }
 
-        .lever-container {
-            position: absolute;
-            right: 40px;
-            top: 50%;
-            transform: translateY(-50%);
-        }
+/* Result */
+.result { position: relative; z-index: 2; display: none; align-items: center; justify-content: center;
+          text-align: center; margin-top: 10px; }
+.result.show { display: flex; flex-direction: column; gap: 8px; }
+.result .rarity { font-size: 13px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; }
+.result .prize { font-size: 42px; font-weight: 900; line-height: 1; color: #fbbf24; text-shadow: 0 0 24px rgba(251,191,36,.5); }
+.result.jackpot .prize { color: #fff; text-shadow: 0 0 30px #fbbf24, 0 0 60px #f59e0b; }
+.result .hint { font-size: 12px; color: #94a3b8; }
 
-        .lever {
-            width: 80px;
-            height: 200px;
-            background: linear-gradient(to right, #666, #888, #666);
-            border-radius: 40px;
-            position: relative;
-            cursor: pointer;
-            transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-            transform-origin: top center;
-        }
+.actions { position: relative; z-index: 2; display: flex; gap: 12px; margin-bottom: 18px; }
+.btn-big { flex: 1; padding: 16px 10px; font-size: 16px; font-weight: 900;
+           background: linear-gradient(135deg,#22d3ee,#818cf8); color: #06101c; border-radius: 12px; }
 
-        .lever::before {
-            content: '';
-            position: absolute;
-            top: 20px;
-            left: 10px;
-            right: 10px;
-            bottom: 20px;
-            background: linear-gradient(to right, #888, #aaa, #888);
-            border-radius: 30px;
-        }
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%);
+         background: #c0392b; color: #fff; padding: 12px 20px; border-radius: 8px;
+         font-weight: bold; display: none; z-index: 100; max-width: 92vw; }
+.toast.show { display: block; }
+.toast.ok { background: #27ae60; }
 
-        .lever::after {
-            content: 'PULL';
-            position: absolute;
-            bottom: 30px;
-            left: 0;
-            right: 0;
-            text-align: center;
-            color: #ffd700;
-            font-weight: bold;
-            font-size: 1.2em;
-            letter-spacing: 2px;
-        }
+.footer { position: absolute; bottom: 12px; left: 0; right: 0; z-index: 20;
+          display: flex; justify-content: space-between; font-size: 11px; color: #64748b;
+          padding: 0 24px; pointer-events: none; }
+.footer a { color: #00d2d3; pointer-events: auto; text-decoration: none; }
 
-        .lever.pulled {
-            transform: rotate(-30deg);
-        }
+@keyframes reelGlow { 0%,100%{opacity:.4;transform:scaleX(1)} 50%{opacity:.9;transform:scaleX(1.05)} }
+@keyframes pullLever { 0%{transform:translateX(-50%) rotate(-12deg)} 30%{transform:translateX(-50%) rotate(-40deg)} 100%{transform:translateX(-50%) rotate(-12deg)} }
+@keyframes scanline { 0%{top:-10%} 100%{top:110%} }
+@media (max-width: 980px) {
+  .stage { grid-template-columns: 220px 1fr; }
+  .reel { width: 120px; height: 160px; font-size: 64px; }
+  .lever-wrap { right: -34px; }
+  .cardpanel input { width: 170px; font-size: 30px; padding: 15px; }
+}
 
-        .controls {
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-            align-items: center;
-            margin-top: 30px;
-        }
-
-        .player-input {
-            display: flex;
-            gap: 10px;
-            width: 100%;
-            max-width: 400px;
-        }
-
-        input {
-            flex: 1;
-            padding: 15px;
-            background: #222;
-            border: 3px solid #ffd700;
-            border-radius: 10px;
-            color: #ffd700;
-            font-size: 1.1em;
-            text-align: center;
-            outline: none;
-        }
-
-        .spin-button {
-            padding: 20px 50px;
-            background: #8b0000;
-            color: #ffd700;
-            border: 3px solid #ffd700;
-            border-radius: 10px;
-            font-size: 1.5em;
-            font-weight: bold;
-            cursor: pointer;
-            transition: all 0.3s;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-        }
-
-        .spin-button:hover:not(:disabled) {
-            background: #ffd700;
-            color: #8b0000;
-            transform: translateY(-3px);
-            box-shadow: 0 10px 20px rgba(255, 215, 0, 0.3);
-        }
-
-        .spin-button:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-
-        /* Результат - ВСЕГДА ПОБЕДА! */
-        .result-panel {
-            background: rgba(0, 0, 0, 0.8);
-            border: 3px solid #4CAF50;
-            border-radius: 15px;
-            padding: 25px;
-            margin-top: 30px;
-            width: 100%;
-            max-width: 800px;
-            display: none;
-            text-align: center;
-            animation: winBlink 1s infinite;
-        }
-
-        @keyframes winBlink {
-            0%, 100% {
-                border-color: #4CAF50;
-                box-shadow: 0 0 20px rgba(76, 175, 80, 0.3);
-            }
-            50% {
-                border-color: #FFD700;
-                box-shadow: 0 0 30px rgba(255, 215, 0, 0.5);
-            }
-        }
-
-        .prize-display {
-            font-size: 2.5em;
-            margin: 15px 0;
-            color: #4CAF50;
-            text-shadow: 0 0 10px currentColor;
-        }
-
-        .jackpot-display {
-            color: #FFD700;
-            animation: jackpotGlow 0.5s infinite alternate;
-        }
-
-        @keyframes jackpotGlow {
-            from { text-shadow: 0 0 10px #FFD700; }
-            to { text-shadow: 0 0 20px #FFD700, 0 0 30px #FF4500; }
-        }
-
-        .prize-probabilities {
-            background: rgba(0, 0, 0, 0.7);
-            border: 2px solid #ffd700;
-            border-radius: 10px;
-            padding: 20px;
-            margin-top: 30px;
-            width: 100%;
-            max-width: 800px;
-            display: none
-        }
-
-        .prize-probabilities h3 {
-            color: #ffd700;
-            margin-bottom: 15px;
-            text-align: center;
-            border-bottom: 2px solid #ffd700;
-            padding-bottom: 10px;
-        }
-
-        .probabilities-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 15px;
-        }
-
-        .probability-item {
-            background: rgba(139, 0, 0, 0.3);
-            padding: 15px;
-            border-radius: 8px;
-            text-align: center;
-            border: 1px solid #ffd700;
-        }
-
-        .probability-prize {
-            font-size: 1.5em;
-            margin-bottom: 5px;
-        }
-
-        .probability-value {
-            color: #ffd700;
-            font-weight: bold;
-            font-size: 1.2em;
-        }
-
-        /* Индикаторы */
-        .indicators {
-            display: flex;
-            justify-content: space-around;
-            width: 100%;
-            max-width: 800px;
-            margin-top: 20px;
-            display: none
-        }
-
-        .indicator {
-            text-align: center;
-            padding: 10px 20px;
-            background: rgba(139, 0, 0, 0.3);
-            border-radius: 10px;
-            border: 2px solid #ffd700;
-        }
-
-        .indicator-value {
-            font-size: 1.5em;
-            color: #ffd700;
-            font-weight: bold;
-        }
-
-        /* Неоновые огни */
-        .neon-light {
-            position: absolute;
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            background: #ff0000;
-            box-shadow: 0 0 20px #ff0000;
-            animation: neon 2s infinite alternate;
-        }
-
-        @keyframes neon {
-            0% { opacity: 0.3; }
-            100% { opacity: 1; }
-        }
-
-        .light-1 { top: 20px; left: 20px; }
-        .light-2 { top: 20px; right: 20px; }
-        .light-3 { bottom: 20px; left: 20px; }
-        .light-4 { bottom: 20px; right: 20px; }
-
-        /* Адаптивность */
-        @media (max-width: 768px) {
-            .slot-machine {
-                padding: 20px;
-                border-width: 10px;
-            }
-
-            .reel {
-                width: 100px;
-                height: 100px;
-                font-size: 3em;
-            }
-
-            .lever-container {
-                position: relative;
-                right: auto;
-                top: auto;
-                transform: none;
-                margin: 20px auto;
-            }
-
-            h1 {
-                font-size: 2em;
-            }
-        }
-    </style>
+/* ---------- QR scanner overlay ---------- */
+#scanOverlay{position:fixed;inset:0;z-index:6000;background:#000;display:none;
+ align-items:center;justify-content:center;flex-direction:column;}
+#scanOverlay.open{display:flex;}
+#scanOverlay video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.94;}
+#scanOverlay canvas#scanCanvas{position:absolute;inset:0;display:none;}
+.viewfinder{position:relative;z-index:10;width:min(360px,88vw);height:min(360px,88vw);
+ border:4px solid #00d2d3;border-radius:18px;box-shadow:0 0 45px rgba(0,211,238,.7);overflow:hidden;}
+.scanline{position:absolute;left:-6px;right:-6px;height:4px;
+ background:linear-gradient(90deg,transparent,#00d2d3,#fbbf24,#00d2d3,transparent);
+ animation:scanline 2.2s linear infinite;z-index:12;}
+.corner{position:absolute;width:30px;height:30px;border:4px solid #00d2d3;}
+.c-tl{top:-4px;left:-4px;border-right:none;border-bottom:none;}
+.c-tr{top:-4px;right:-4px;border-left:none;border-bottom:none;}
+.c-bl{bottom:-4px;left:-4px;border-right:none;border-top:none;}
+.c-br{bottom:-4px;right:-4px;border-left:none;border-top:none;}
+.center-dot{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+ width:14px;height:14px;background:#00d2d3;border-radius:50%;box-shadow:0 0 14px #00d2d3;z-index:12;}
+.scan-status{position:absolute;bottom:86px;z-index:10;font-size:17px;font-weight:900;color:#fff;
+ text-shadow:0 0 14px rgba(0,0,0,.85);text-align:center;width:100%;letter-spacing:.06em;}
+.closeScan{position:absolute;top:22px;right:26px;z-index:20;background:rgba(0,0,0,.7);color:#fff;
+ border:2px solid #fff;border-radius:12px;padding:12px 18px;font-size:15px;font-weight:900;cursor:pointer;}
+.closeScan:hover{background:#fff;color:#000;}
+.scan-hint{position:absolute;bottom:150px;z-index:10;font-size:14px;color:#94a3b8;
+ text-align:center;width:100%;letter-spacing:.12em;text-transform:uppercase;opacity:.9;}
+</style>
 </head>
 <body>
-    <div class="casino-header">
-        <h1>🎰 КАЗИНО SLOTS MACHINE</h1>
-        <div style="display: none">
-        <div class="win-guarantee">✅ ВСЕГДА ВЫИГРЫШ! 100% ШАНС НА ПРИЗ!</div>
-        <p style="color: #ccc; margin-bottom: 10px;">Тяни рычаг и получай приз!</p>
+<script>if (new URLSearchParams(location.search).get('lite') === '1') document.body.classList.add('lite');</script>
 
-        <div class="nav-buttons">
-            <a href="/" class="nav-btn">🎰 Автомат</a>
-            <a href="/stats" class="nav-btn">📊 Статистика</a>
-        </div>
-        </div>
+<div class="stage">
+  <!-- LEFT: card configuration (1/4) -->
+  <div class="cardpanel">
+    <div class="brand">{{ brand.title }}</div>
+    <div class="term">{{ term }} · {{ brand.site }}</div>
+
+    <h2>Карта</h2>
+    <div class="card-inputs">
+      <input type="text" id="cardNum" inputmode="numeric" maxlength="2" placeholder="№" autocomplete="off">
+      <input type="password" id="pin" inputmode="numeric" maxlength="4" placeholder="PIN" autocomplete="off">
+    </div>
+    <button class="btn btn-dark" id="loadBtn">ЗАГРУЗИТЬ КАРТУ</button>
+
+    <div class="playerbox">
+      <div class="lbl">Игрок</div>
+      <div class="val" id="playerLabel">Введите карту и PIN</div>
+      <div class="bal" id="balance">0 🪙</div>
+      <div class="pend" id="pendingLabel">Призов к выдаче: 0</div>
     </div>
 
-    <div class="slot-machine">
-        <!-- Неоновые огни -->
-        <div class="neon-light light-1"></div>
-        <div class="neon-light light-2"></div>
-        <div class="neon-light light-3"></div>
-        <div class="neon-light light-4"></div>
+    <button class="btn btn-scan" id="scanBtn">📷 СКАНИРОВАТЬ QR</button>
 
-        <div class="reels-container">
-            <div class="reel" id="reel1">🍒</div>
-            <div class="reel" id="reel2">🍒</div>
-            <div class="reel" id="reel3">🍒</div>
-        </div>
+    <h2>Ставка</h2>
+    <div class="tiers" id="tiers"></div>
 
-        <div class="lever-container">
-            <div class="lever" id="lever"></div>
-        </div>
+    <div class="hint">Призы выдаются в {{ brand.claim_point }} · {{ brand.social }}</div>
+  </div>
 
-        <div class="controls">
-            <div class="player-input">
-                <input type="text" id="playerName" placeholder="Твоё имя..." maxlength="20">
-            </div>
-
-            <button class="spin-button" id="spinButton" onclick="spinSlots()">
-                КРУТИТЬ!
-            </button>
-        </div>
+  <!-- RIGHT: slots machine (3/4) -->
+  <div class="machinepanel">
+    <div class="mach-header">
+      <div class="mach-title">🎰 КИБЕР-СЛОТЫ</div>
+      <div>
+        <div class="mach-sub" id="machTerm">{{ term }}</div>
+        <div class="mach-prob">Вероятности: 50% / 35% / 10% / 5%</div>
+      </div>
     </div>
 
-    <div class="indicators">
-        <div class="indicator">
-            <div>Всего спинов</div>
-            <div class="indicator-value" id="totalSpins">0</div>
+    <div class="reel-bg" aria-hidden="true"></div>
+    <div class="reels-wrap">
+      <div class="reels" id="reels">
+        <div class="reel" id="reel1">🍒</div>
+        <div class="reel" id="reel2">🍬</div>
+        <div class="reel" id="reel3">🍫</div>
+      </div>
+
+      <div class="lever-wrap">
+        <div class="lever pole" aria-hidden="true"></div>
+        <div class="lever handle" id="lever" aria-hidden="true">
+          <div class="lever grip" aria-hidden="true"></div>
         </div>
-        <div class="indicator">
-            <div>Выиграно смартиков</div>
-            <div class="indicator-value" id="totalSmarticks">0</div>
-        </div>
-        <div class="indicator">
-            <div>Процент выигрышей</div>
-            <div class="indicator-value" id="winRate">100%</div>
-        </div>
+        <div class="lever base" aria-hidden="true"></div>
+        <div class="lever-label">РЫЧАГ</div>
+      </div>
+
+      <div class="result" id="result">
+        <div class="rarity" id="resRarity"></div>
+        <div class="prize" id="resPrize"></div>
+        <div class="hint" id="resHint"></div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-big" id="spinBtn" disabled>КРУТИТЬ</button>
+      </div>
     </div>
+  </div>
 
-    <div id="resultPanel" class="result-panel">
-        <h3>🎉 ПОБЕДА!</h3>
-        <div id="prizeDisplay" class="prize-display"></div>
-        <p id="prizeDescription">Поздравляем! Забери приз у организаторов!</p>
-    </div>
+  <div class="footer">
+    <span>Призы: {{ brand.claim_point }} · {{ brand.social }}</span>
+    <span><a href="/rules">Правила</a> · <a href="/m">Телефон</a></span>
+  </div>
+</div>
 
-    <div class="prize-probabilities">
-        <h3>🎯 ВЕРОЯТНОСТИ ВЫИГРЫША</h3>
-        <div class="probabilities-grid">
-            <div class="probability-item">
-                <div class="probability-prize">🍬 Конфета</div>
-                <div class="probability-value">50%</div>
-            </div>
-            <div class="probability-item">
-                <div class="probability-prize">🧩 Набор Хенги</div>
-                <div class="probability-value">30%</div>
-            </div>
-            <div class="probability-item">
-                <div class="probability-prize">🪙 5 смартиков</div>
-                <div class="probability-value">15%</div>
-            </div>
-            <div class="probability-item">
-                <div class="probability-prize">💰 10 смартиков</div>
-                <div class="probability-value">5% (ДЖЕКПОТ!)</div>
-            </div>
-        </div>
-    </div>
+<!-- QR scanner overlay -->
+<div id="scanOverlay">
+  <button class="closeScan" id="scanClose">Закрыть</button>
+  <video id="scanVideo" playsinline></video>
+  <canvas id="scanCanvas"></canvas>
+  <div class="viewfinder">
+    <div class="scanline" aria-hidden="true"></div>
+    <div class="corner c-tl"></div><div class="corner c-tr"></div>
+    <div class="corner c-bl"></div><div class="corner c-br"></div>
+    <div class="center-dot" aria-hidden="true"></div>
+  </div>
+  <div class="scan-status" id="scanStatus">Наведите камеру на QR-код</div>
+  <div class="scan-hint">Касса выдаёт QR · покажите его в камеру</div>
+</div>
 
+<div class="toast" id="toast"></div>
 
+<script>
+const TERM = '{{ term }}';
+const SYMBOLS = ['🍒','🍬','🍫','⭐','🍭','🪙','👑'];
+let TIERS = {};
+let spinning = false;
+let reelTimers = [];
+let card = null;
+
+const $ = id => document.getElementById(id);
+function toast(msg, ok){
+  const t = $('toast'); t.textContent = msg; t.className = 'toast show' + (ok ? ' ok' : '');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.className = 'toast', 3000);
+}
+async function api(url, body){
+  const opt = body ? { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) } : {};
+  const r = await fetch(url, opt);
+  const data = await r.json();
+  if (!data.ok) throw new Error(data.error || 'Ошибка сервера');
+  return data;
+}
+function applyCard(c){
+  card = c;
+  $('playerLabel').textContent = (c.player_name ? c.player_name + ' · ' : '') + 'Карта № ' + c.card_num;
+  $('balance').textContent = c.balance + ' 🪙';
+  $('pendingLabel').textContent = 'Призов к выдаче: ' + c.unclaimed_prizes;
+  renderTiers();
+}
+function renderTiers(){
+  const box = $('tiers'); box.innerHTML = '';
+  Object.values(TIERS).forEach(t => {
+    const b = document.createElement('button');
+    b.className = 'tier'; b.style.setProperty('--c', t.color);
+    b.disabled = !card || card.balance < t.bet || spinning;
+    b.innerHTML = t.label + ' · ' + t.bet + ' 🪙<small>50 / 35 / 10 / 5%</small>';
+    b.onclick = () => { bet = t.bet; play(t.key); };
+    box.appendChild(b);
+  });
+  $('spinBtn').disabled = !card || card.balance < (bet||5) || spinning;
+}
+let bet = 5;
+async function loadCard(){
+  const n = $('cardNum').value.trim(), p = $('pin').value.trim();
+  if (!n || !p) { toast('Введите номер карты и PIN'); return null; }
+  try {
+    const data = await api('/api/auth', { card_num: n, pin: p });
+    $('cardNum').value = data.card.card_num;
+    applyCard(data.card);
+    return data.card;
+  } catch (e) { toast(e.message); return null; }
+}
+function startReels(){
+  stopReels();
+  ['reel1','reel2','reel3'].forEach((id,i) => {
+    reelTimers.push(setInterval(() => { $(id).textContent = SYMBOLS[Math.floor(Math.random()*SYMBOLS.length)]; }, 60 + i*18));
+  });
+}
+function stopReels(symbols){
+  reelTimers.forEach(clearInterval); reelTimers = [];
+  ['reel1','reel2','reel3'].forEach((id,i) => { if (symbols) $(id).textContent = symbols[i]; });
+}
+function showResult(data){
+  const p = data.prize;
+  const box = $('result');
+  box.className = 'result show' + (p.jackpot ? ' jackpot' : '');
+  $('resRarity').textContent = p.rarity_label + ' · Ставка ' + data.bet + ' 🪙';
+  $('resRarity').style.color = p.rarity_color;
+  $('resPrize').textContent = p.name;
+  $('resHint').textContent = p.smarticks > 0
+    ? '+' + p.smarticks + ' 🪙 зачислено на карту ' + data.card.card_num
+    : 'Конфета ждёт вас в {{ brand.claim_point }}';
+}
+function pullLever(){
+  const lever = $('lever');
+  lever.classList.add('pulled');
+  setTimeout(() => lever.classList.remove('pulled'), 400);
+}
+async function play(tierKey){
+  if (spinning || !card) return;
+  spinning = true; renderTiers(); startReels(); pullLever();
+  try {
+    const data = await api('/api/play/slots', { card_num: card.card_num, pin: $('pin').value.trim(), tier: tierKey, terminal: TERM });
+    setTimeout(() => {
+      stopReels(data.reels);
+      applyCard(data.card);
+      showResult(data);
+      spinning = false; renderTiers();
+    }, 850);
+  } catch (e) {
+    stopReels(); spinning = false; renderTiers(); toast(e.message);
+  }
+}
+$('loadBtn').onclick = () => loadCard();
+[$('cardNum'),$('pin')].forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter') loadCard(); }));
+$('spinBtn').onclick = () => { if (!spinning && card) play(Object.keys(TIERS)[0] || 'candy'); };
+
+api('/api/config').then(d => { TIERS = d.slot_tiers; renderTiers(); }).catch(e => toast(e.message));
+
+/* ---------------- QR scanner (cashier-issued QR → unlock) ---------------- */
+const QR_SECRET = 'smartdrop-2026-local-kiselgram'; // matches app.secret_key default
+const scanOverlay = $('scanOverlay');
+const scanVideo = $('scanVideo');
+const scanCanvas = $('scanCanvas');
+const scanStatus = $('scanStatus');
+let scanning = false;
+
+function b64urlDecode(str){
+  str = str.replace(/-/g,'+').replace(/_/g,'/');
+  while (str.length % 4) str += '=';
+  return decodeURIComponent(escape(atob(str)));
+}
+function handleQR(data){
+  try {
+    const dot = data.lastIndexOf('.');
+    if (dot <= 0) throw new Error('Неверный QR');
+    const header = b64urlDecode(data.slice(0, dot));
+    const parts = header.split('|');
+    if (parts.length !== 3) throw new Error('Неверный QR');
+    const [cardNum, pin, exp] = parts;
+    if (!/^\d{1,2}$/.test(cardNum)) throw new Error('Неверный номер карты');
+    if (!/^\d{4}$/.test(pin)) throw new Error('Неверный PIN');
+    if (Date.now() > parseInt(exp,10)*1000) throw new Error('QR просрочен');
+    $('cardNum').value = cardNum;
+    $('pin').value = pin;
+    stopScan();
+    loadCard().then(() => toast('Карта разблокирована по QR', true));
+  } catch (e){
+    toast('QR не распознан: ' + e.message);
+  }
+}
+async function startScan(){
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 480 } }
+    });
+  } catch (e){
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    } catch (e2){
+      toast('Камера недоступна — введите карту и PIN вручную');
+      return;
+    }
+  }
+  scanVideo.srcObject = stream;
+  await new Promise(r => { if (scanVideo.readyState >= 2) r(); else scanVideo.onloadedmetadata = r; });
+  scanOverlay.classList.add('open');
+  scanning = true;
+  scanStatus.textContent = 'Наведите камеру на QR-код';
+  scanTick();
+}
+function stopScan(){
+  scanning = false;
+  scanOverlay.classList.remove('open');
+  const stream = scanVideo.srcObject;
+  if (stream){ stream.getTracks().forEach(t => t.stop()); scanVideo.srcObject = null; }
+}
+function scanTick(){
+  if (!scanning) return;
+  if (scanVideo.readyState >= 2){
+    const w = 480, h = 360;
+    scanCanvas.width = w; scanCanvas.height = h;
+    const ctx = scanCanvas.getContext('2d');
+    ctx.drawImage(scanVideo, 0, 0, w, h);
+    try {
+      const code = jsQR(ctx.getImageData(0, 0, w, h).data, w, h);
+      if (code && code.data){
+        scanning = false;
+        handleQR(code.data);
+        return;
+      }
+    } catch (e) {}
+  }
+  setTimeout(scanTick, 260);
+}
+$('scanBtn').onclick = startScan;
+$('scanClose').onclick = stopScan;
+
+function onAfkEnter(){
+  stopReels();
+  card = null; bet = 5;
+  $('cardNum').value = '';
+  $('pin').value = '';
+  const r = $('result'); if (r) r.classList.remove('show');
+  renderTiers();
+}
+function onAfkWake(){
+  const inp = $('cardNum'); if (inp) inp.focus();
+}
+</script>
+{% include 'fullscreen.html' %}
+{% include 'afk.html' %}
 </body>
 </html>

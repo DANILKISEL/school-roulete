@@ -1,521 +1,807 @@
 <!DOCTYPE html>
 <html lang="ru">
+{% set brand = brand|default({'title': 'СМАРТ-ДРОП 2026', 'site': 'smartdrop.ki-link.ru', 'social': 'kiselgram.ru', 'claim_point': 'Класс № 5'}, true) %}
+<link rel="icon" href="data:,">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>📊 Статистика Автомата</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ brand.title }} — ТОП ДЭПЕРОВ</title>
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg0: #050814; --bg1: #0b1224;
+  --orb1: rgba(34, 211, 238, .22); --orb2: rgba(255, 45, 149, .18);
+  --surface: rgba(18, 27, 48, .68); --surface-2: rgba(255, 255, 255, .045);
+  --stroke: rgba(255, 255, 255, .10); --stroke-2: rgba(255, 255, 255, .18);
+  --a1: #22d3ee; --a2: #818cf8; --gold: #fbbf24; --cyan: #22d3ee;
+  --green: #34d399; --red: #fb7185; --text: #f1f5f9; --muted: #94a3b8;
+  --radius: 22px; --shadow: 0 24px 60px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.08);
+  --grad: linear-gradient(120deg, var(--a1), var(--a2));
+  --gold-grad: linear-gradient(135deg, #fde68a, #f59e0b 60%, #fbbf24);
+  --font: 'Inter', 'Segoe UI Variable', 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
+}
+body[data-theme="cyberpunk"] {
+  --bg0: #050814; --bg1: #0b1224;
+  --orb1: rgba(34, 211, 238, .22); --orb2: rgba(255, 45, 149, .18);
+  --surface: rgba(18, 27, 48, .68); --a1: #22d3ee; --a2: #818cf8;
+  --gold: #fbbf24; --cyan: #22d3ee; --green: #34d399; --red: #fb7185;
+  --text: #f1f5f9; --muted: #94a3b8;
+}
+body[data-theme="brawl"] {
+  --bg0: #140829; --bg1: #24104a;
+  --orb1: rgba(255, 208, 0, .20); --orb2: rgba(139, 92, 246, .28);
+  --surface: rgba(43, 20, 86, .72); --a1: #ffd000; --a2: #ff8a3d;
+  --gold: #ffd000; --cyan: #38bdf8; --green: #4ade80; --red: #fb7185;
+  --text: #ffffff; --muted: #c8b6f2; --radius: 26px;
+}
+body[data-theme="xmas_gold"] {
+  --bg0: #04130c; --bg1: #0b2618;
+  --orb1: rgba(251, 191, 36, .18); --orb2: rgba(225, 29, 72, .16);
+  --surface: rgba(12, 41, 27, .72); --a1: #fcd34d; --a2: #f59e0b;
+  --gold: #fcd34d; --cyan: #6ee7b7; --green: #4ade80; --red: #fb7185;
+  --text: #fffdf5; --muted: #a8d5bd;
+  --gold-grad: linear-gradient(135deg, #fff3c4, #eab308 65%, #fcd34d);
+}
+body[data-theme="matrix"] {
+  --bg0: #000402; --bg1: #021107;
+  --orb1: rgba(0, 255, 65, .12); --orb2: rgba(0, 255, 65, .05);
+  --surface: rgba(2, 24, 10, .82); --a1: #00ff41; --a2: #86efac;
+  --gold: #00ff41; --cyan: #22c55e; --green: #00ff41; --red: #00ff41;
+  --text: #c6ffd4; --muted: #4ea869; --radius: 10px;
+  --grad: linear-gradient(120deg, #00ff41, #86efac);
+  --gold-grad: linear-gradient(135deg, #86efac, #00ff41);
+  --font: 'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace;
+}
+body[data-theme="brawl"] .display, body[data-theme="brawl"] .kpi-val,
+body[data-theme="brawl"] .tier-price { font-family: 'Arial Black', var(--font); }
 
-        body {
-            background: #000000;
-            color: #ffffff;
-            min-height: 100vh;
-        }
+html, body { width: 100vw; height: 100vh; overflow: hidden; background: #03060c; }
+body { color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+.stage {
+  width: 1920px; height: 1080px; position: absolute; left: 50%; top: 50%;
+  transform-origin: center center; transform: translate(-50%, -50%) scale(var(--s, 1));
+  background: radial-gradient(ellipse at 50% 0%, var(--bg1), var(--bg0) 72%);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.bg-fx { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.orb { position: absolute; border-radius: 50%; filter: blur(110px); opacity: .85; }
+.orb.a { width: 1040px; height: 1040px; left: -270px; top: -420px; background: var(--orb1); }
+.orb.b { width: 920px; height: 920px; right: -230px; bottom: -380px; background: var(--orb2); }
+.grid-lines {
+  position: absolute; inset: 0; opacity: .22;
+  background-image: linear-gradient(rgba(255,255,255,.055) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(255,255,255,.055) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse at 50% 45%, #000 20%, transparent 78%);
+}
+body[data-theme="matrix"] .grid-lines { opacity: .35; }
+body.no-fx .bg-fx, body.lite .bg-fx { display: none; }
+body:not(.no-fx):not(.lite) .orb.a { animation: driftA 24s ease-in-out infinite alternate; }
+body:not(.no-fx):not(.lite) .orb.b { animation: driftB 28s ease-in-out infinite alternate; }
+@keyframes driftA { to { transform: translate(150px, 75px) scale(1.12); } }
+@keyframes driftB { to { transform: translate(-135px, -65px) scale(1.08); } }
 
-        .stats-header {
-            background: linear-gradient(135deg, #8b0000, #000000);
-            padding: 40px 20px;
-            text-align: center;
-            border-bottom: 5px solid #ffd700;
-            position: relative;
-            overflow: hidden;
-        }
+/* ===== ШАПКА ===== */
+.topbar {
+  flex: 0 0 auto; height: 108px; padding: 0 46px; z-index: 2;
+  display: flex; align-items: center; justify-content: space-between; gap: 28px;
+  border-bottom: 1px solid var(--stroke);
+  background: linear-gradient(180deg, rgba(0,0,0,.28), transparent);
+}
+.brand-lockup { display: flex; align-items: center; gap: 20px; min-width: 0; }
+.logo-chip {
+  flex: 0 0 auto; width: 62px; height: 62px; border-radius: 18px; display: grid; place-items: center;
+  background: var(--grad); color: #06101c; box-shadow: 0 10px 30px rgba(34,211,238,.28);
+}
+body.no-fx .logo-chip, body.lite .logo-chip { box-shadow: none; }
+.logo-chip svg { width: 34px; height: 34px; }
+.title-wrap { min-width: 0; }
+.eyebrow {
+  font-size: 13px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 5px;
+}
+.display {
+  font-size: 52px; font-weight: 850; line-height: 1.06;
+  letter-spacing: -.025em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: linear-gradient(95deg, var(--text) 15%, var(--gold) 85%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+body.no-fx .display, body.lite .display { background: none; color: var(--text); }
+.head-right { display: flex; align-items: center; gap: 16px; flex: 0 0 auto; }
+.live-pill {
+  display: inline-flex; align-items: center; gap: 9px; padding: 9px 16px; border-radius: 999px;
+  background: rgba(52, 211, 153, .11); border: 1px solid rgba(52, 211, 153, .35);
+  color: var(--green); font-size: 13px; font-weight: 800; letter-spacing: .16em;
+}
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px var(--green); }
+body:not(.no-fx):not(.lite) .live-dot { animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .35; transform: scale(.8); } }
+.clock { font-size: 26px; font-weight: 750; letter-spacing: .03em; }
+.site-pill {
+  padding: 9px 16px; border-radius: 999px; background: var(--surface-2);
+  border: 1px solid var(--stroke); font-size: 15px; font-weight: 700; color: var(--cyan);
+}
+.social-pill { font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: .04em; }
 
-        .stats-header::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text x="50" y="50" font-size="80" fill="rgba(255,215,0,0.1)" text-anchor="middle" dominant-baseline="middle">🎰</text></svg>');
-            opacity: 0.3;
-        }
+/* ===== ЭКРАНЫ ===== */
+.screen {
+  display: none; flex: 1; min-height: 0; z-index: 2;
+  padding: 24px 46px 20px; flex-direction: column; gap: 20px;
+}
+body[data-layout="dashboard"] .screen-dashboard,
+body[data-layout="leaderboard_focus"] .screen-leaderboard,
+body[data-layout="promo_poster"] .screen-promo,
+body[data-layout="goal_tracker"] .screen-goal { display: flex; }
 
-        .header-content {
-            position: relative;
-            z-index: 2;
-        }
+.glass {
+  background: var(--surface); border: 1px solid var(--stroke); border-radius: var(--radius);
+  box-shadow: var(--shadow); backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%); position: relative; overflow: hidden;
+}
+body.no-fx .glass { backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+body.lite .glass { backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; background: #0e1729; border-color: #24324c; }
+body[data-theme="matrix"].lite .glass, body[data-theme="matrix"].no-fx .glass { background: #021205; border-color: #0a4d1e; }
+body[data-theme="brawl"].lite .glass, body[data-theme="brawl"].no-fx .glass { background: #25114d; border-color: #4c2a8a; }
+body[data-theme="xmas_gold"].lite .glass, body[data-theme="xmas_gold"].no-fx .glass { background: #0c2a1b; border-color: #1c5237; }
+.glass::after {
+  content: ''; position: absolute; left: 22px; right: 22px; top: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.24), transparent);
+  pointer-events: none;
+}
+body.no-fx .glass::after, body.lite .glass::after { display: none; }
 
-        h1 {
-            font-size: 3em;
-            color: #ffd700;
-            margin-bottom: 10px;
-            text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
-        }
+.panel-pad { padding: 20px 26px; display: flex; flex-direction: column; min-height: 0; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 14px; flex: 0 0 auto; }
+.panel-title { display: flex; align-items: center; gap: 11px; font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
+.panel-title svg { width: 21px; height: 21px; color: var(--a1); }
+.panel-kicker { font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
 
-        .win-rate-badge {
-            display: inline-block;
-            background: #4CAF50;
-            color: white;
-            padding: 8px 20px;
-            border-radius: 20px;
-            font-weight: bold;
-            margin: 10px 0;
-            font-size: 1.2em;
-        }
+/* ===== KPI ===== */
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; flex: 0 0 146px; }
+body.show-net .kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+body.hide-net .net-kpi { display: none; }
+.kpi { padding: 20px 24px; display: flex; flex-direction: column; justify-content: space-between; }
+.kpi::before {
+  content: ''; position: absolute; left: 24px; right: 24px; top: 0; height: 3px;
+  border-radius: 0 0 3px 3px; background: var(--kpi-grad, var(--grad)); opacity: .9;
+}
+.kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.kpi-label { font-size: 12px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; color: var(--muted); }
+.kpi-icon {
+  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+  background: var(--surface-2); border: 1px solid var(--stroke); color: var(--kpi-accent, var(--a1));
+}
+.kpi-icon svg { width: 18px; height: 18px; }
+.kpi-val { font-size: 60px; font-weight: 850; line-height: 1; letter-spacing: -.04em; color: var(--kpi-accent, var(--text)); }
+.kpi-val small { font-size: .55em; opacity: .8; font-weight: 700; margin-left: 4px; }
+.kpi.gold { --kpi-accent: var(--gold); --kpi-grad: var(--gold-grad); }
+.kpi.cyan { --kpi-accent: var(--cyan); }
+.kpi.accent { --kpi-accent: var(--a2); }
+.kpi.green { --kpi-accent: var(--green); }
+.kpi.pink { --kpi-accent: var(--red); }
 
-        .timestamp {
-            color: #aaa;
-            font-size: 0.9em;
-            margin-bottom: 20px;
-        }
+/* ===== DASHBOARD ===== */
+.dash-cols { display: grid; grid-template-columns: 1.32fr .88fr; gap: 20px; flex: 1; min-height: 0; }
+.dash-right { display: flex; flex-direction: column; gap: 20px; min-height: 0; }
+body.hide-feed .feed-block { display: none; }
+body.hide-qr .qr-block, body.hide-qr .lb-qr, body.hide-qr .promo-qr { display: none; }
 
-        .nav-buttons {
-            display: flex;
-            justify-content: center;
-            gap: 15px;
-            margin-top: 20px;
-        }
+.lb-table { width: 100%; border-collapse: separate; border-spacing: 0 7px; flex: 1; min-height: 0; table-layout: fixed; }
+.lb-table td { padding: 0; vertical-align: middle; }
+.lb-row {
+  display: flex; align-items: center; gap: 15px; height: 62px; padding: 0 18px;
+  border-radius: 14px; background: var(--surface-2); border: 1px solid transparent;
+}
+.lb-row.r1 {
+  background: linear-gradient(95deg, rgba(251,191,36,.17), rgba(251,191,36,.03) 70%);
+  border-color: rgba(251,191,36,.35);
+}
+.lb-row.r2 { background: linear-gradient(95deg, rgba(203,213,225,.12), rgba(203,213,225,.02) 70%); }
+.lb-row.r3 { background: linear-gradient(95deg, rgba(251,146,60,.12), rgba(251,146,60,.02) 70%); }
+body[data-theme="matrix"] .lb-row.r1, body[data-theme="matrix"] .lb-row.r2, body[data-theme="matrix"] .lb-row.r3 {
+  background: rgba(0,255,65,.07); border-color: rgba(0,255,65,.22);
+}
+.rank-badge {
+  flex: 0 0 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+  font-size: 18px; font-weight: 850; color: var(--muted); background: rgba(255,255,255,.05);
+}
+.r1 .rank-badge { background: var(--gold-grad); color: #221503; box-shadow: 0 6px 20px rgba(251,191,36,.3); }
+.r2 .rank-badge { background: linear-gradient(135deg, #f1f5f9, #94a3b8); color: #1e293b; }
+.r3 .rank-badge { background: linear-gradient(135deg, #fdba74, #c2410c); color: #2b1205; }
+.avatar {
+  flex: 0 0 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 17px; font-weight: 850; color: #06101c; background: var(--grad);
+}
+.r1 .avatar { background: var(--gold-grad); }
+.player { flex: 1; min-width: 0; }
+.player-name { font-size: 21px; font-weight: 750; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.player-card { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .08em; margin-top: 2px; }
+.mini-bar { height: 4px; border-radius: 4px; background: rgba(255,255,255,.07); margin-top: 7px; overflow: hidden; }
+.mini-bar i { display: block; height: 100%; border-radius: 4px; background: var(--grad); }
+.r1 .mini-bar i { background: var(--gold-grad); }
+.pts { flex: 0 0 auto; text-align: right; font-size: 24px; font-weight: 850; color: var(--green); }
+.r1 .pts { color: var(--gold); }
+.pts small { font-size: .6em; opacity: .8; margin-left: 3px; }
+.empty { color: var(--muted); font-size: 17px; font-weight: 600; text-align: center; padding: 40px 12px; }
 
-        .nav-btn {
-            padding: 12px 25px;
-            background: rgba(255, 215, 0, 0.1);
-            border: 2px solid #ffd700;
-            border-radius: 8px;
-            color: #ffd700;
-            text-decoration: none;
-            font-weight: bold;
-            transition: all 0.3s;
-        }
+.feed-block { flex: 1; min-height: 0; }
+.feed { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 7px; }
+.win {
+  display: flex; align-items: center; gap: 12px; padding: 9px 14px; border-radius: 12px;
+  background: var(--surface-2); border-left: 3px solid var(--win-color, var(--a1));
+  font-size: 16px; font-weight: 650; min-height: 48px;
+}
+.win.jp { background: linear-gradient(90deg, rgba(251,191,36,.16), transparent); border-left-color: var(--gold); }
+.win .card-chip {
+  flex: 0 0 auto; padding: 4px 9px; border-radius: 7px; font-size: 12px; font-weight: 800;
+  background: rgba(255,255,255,.07); color: var(--gold); letter-spacing: .05em;
+}
+.win .prize { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.win .time { flex: 0 0 auto; font-size: 12px; color: var(--muted); font-weight: 650; }
+body:not(.no-fx):not(.lite) .win.new { animation: slideIn .4s ease-out; }
+@keyframes slideIn { from { opacity: 0; transform: translateY(-8px); } }
 
-        .nav-btn:hover {
-            background: #ffd700;
-            color: #000;
-            transform: translateY(-2px);
-        }
+.qr-block { padding: 16px 20px; flex: 0 0 auto; }
+.qr-row { display: flex; align-items: center; gap: 18px; }
+.qr-box {
+  flex: 0 0 auto; padding: 9px; border-radius: 16px; background: #ffffff;
+  box-shadow: 0 8px 28px rgba(0,0,0,.35), 0 0 0 1px rgba(255,255,255,.5);
+}
+body.no-fx .qr-box, body.lite .qr-box { box-shadow: none; }
+.qr-box img { display: block; width: 124px; height: 124px; }
+.qr-caption { min-width: 0; }
+.qr-kicker { font-size: 11px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+.qr-main { font-size: 25px; font-weight: 850; line-height: 1.18; margin: 6px 0; }
+.qr-url { font-size: 16px; font-weight: 750; color: var(--cyan); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qr-sub { font-size: 13px; color: var(--muted); font-weight: 650; margin-top: 5px; }
 
-        .stats-container {
-            padding: 30px;
-            max-width: 95%;
-            margin: 0 auto;
-        }
+/* ===== LEADERBOARD FOCUS ===== */
+.lb-focus-grid { display: grid; grid-template-columns: 1.35fr .75fr; gap: 20px; flex: 1; min-height: 0; }
+.lb-focus .lb-row { height: 68px; }
+.lb-focus .lb-table { border-spacing: 0 7px; }
+.lb-focus .player-name { font-size: 25px; }
+.lb-focus .pts { font-size: 30px; }
+.lb-side { display: flex; flex-direction: column; gap: 20px; min-height: 0; }
+.champion { padding: 24px 26px; flex: 0 0 auto; text-align: center; }
+.champion .champ-label { font-size: 12px; font-weight: 800; letter-spacing: .2em; color: var(--gold); }
+.champion .champ-avatar {
+  width: 92px; height: 92px; margin: 14px auto 12px; border-radius: 28px; display: grid; place-items: center;
+  font-size: 42px; font-weight: 900; color: #221503; background: var(--gold-grad);
+  box-shadow: 0 12px 36px rgba(251,191,36,.32);
+}
+body.no-fx .champion .champ-avatar, body.lite .champion .champ-avatar { box-shadow: none; }
+.champion .champ-name { font-size: 27px; font-weight: 850; }
+.champion .champ-card { font-size: 13px; color: var(--muted); font-weight: 700; margin-top: 4px; }
+.champion .champ-pts { font-size: 54px; font-weight: 900; color: var(--gold); line-height: 1.08; margin-top: 10px; letter-spacing: -.04em; }
+.lb-mini-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; flex: 0 0 auto; }
+.lb-mini { padding: 18px 20px; }
+.lb-mini .lbl { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.lb-mini .val { font-size: 34px; font-weight: 850; margin-top: 8px; color: var(--green); }
+.lb-mini.gold .val { color: var(--gold); }
+.lb-qr { flex: 1; padding: 18px 20px; display: flex; align-items: center; }
+.lb-qr .qr-box img { width: 140px; height: 140px; }
 
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 25px;
-            margin-bottom: 40px;
-        }
+/* ===== PROMO POSTER ===== */
+.promo-hero { text-align: center; flex: 0 0 auto; padding-top: 6px; }
+.promo-hero .huge {
+  font-size: 92px; font-weight: 900; line-height: 1.05; letter-spacing: -.045em;
+  background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+body.no-fx .promo-hero .huge, body.lite .promo-hero .huge { background: none; color: var(--gold); }
+.promo-hero .tagline { font-size: 21px; font-weight: 750; color: var(--muted); margin-top: 10px; letter-spacing: .06em; }
+.tiers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; flex: 1; min-height: 0; }
+.tier { padding: 24px 24px 20px; display: flex; flex-direction: column; }
+.tier::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px;
+  background: var(--tier-color, var(--grad));
+}
+.tier-top { display: flex; align-items: center; justify-content: space-between; }
+.tier-name { font-size: 15px; font-weight: 850; letter-spacing: .14em; text-transform: uppercase; color: var(--tier-color, var(--gold)); }
+.tier-icon { font-size: 30px; }
+.tier-price { font-size: 64px; font-weight: 900; line-height: 1; letter-spacing: -.05em; margin: 14px 0 10px; }
+.tier-price small { font-size: .38em; opacity: .65; margin-left: 4px; font-weight: 700; }
+.tier-prize { font-size: 16px; line-height: 1.48; font-weight: 600; color: var(--text); opacity: .9; }
+.tier-odds { margin-top: auto; padding-top: 14px; }
+.odds-bar { display: flex; height: 7px; border-radius: 7px; overflow: hidden; gap: 2px; }
+.odds-bar span:nth-child(1) { flex: 50; background: #34d399; }
+.odds-bar span:nth-child(2) { flex: 35; background: #38bdf8; }
+.odds-bar span:nth-child(3) { flex: 10; background: #fbbf24; }
+.odds-bar span:nth-child(4) { flex: 5; background: #fb7185; }
+.odds-label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 750; color: var(--muted); margin-top: 8px; }
+.promo-bottom { flex: 0 0 auto; padding: 18px 28px; display: flex; align-items: center; gap: 28px; }
+.promo-bottom .qr-box img { width: 122px; height: 122px; }
+.promo-url { font-size: 60px; font-weight: 900; letter-spacing: -.04em; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+body.no-fx .promo-url, body.lite .promo-url { background: none; color: var(--cyan); }
+.promo-claim { font-size: 16px; font-weight: 700; color: var(--muted); margin-top: 6px; }
 
-        .stat-card {
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 15px;
-            padding: 25px;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            transition: all 0.3s;
-            position: relative;
-            overflow: hidden;
-        }
+/* ===== GOAL TRACKER ===== */
+.goal-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
+.goal-hero { display: flex; align-items: center; gap: 46px; }
+.ring-wrap { position: relative; width: 340px; height: 340px; flex: 0 0 auto; }
+.ring-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring-bg { fill: none; stroke: rgba(255,255,255,.07); stroke-width: 18; }
+.ring-fg { fill: none; stroke: url(#ringGrad); stroke-width: 18; stroke-linecap: round; transition: stroke-dashoffset .8s ease; }
+body.no-fx .ring-fg, body.lite .ring-fg { transition: none; }
+.ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.goal-pct { font-size: 82px; font-weight: 900; line-height: 1; letter-spacing: -.05em; background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+body.no-fx .goal-pct, body.lite .goal-pct { background: none; color: var(--gold); }
+.goal-pct-label { font-size: 12px; font-weight: 800; letter-spacing: .2em; color: var(--muted); margin-top: 8px; }
+.goal-info { display: flex; flex-direction: column; gap: 16px; min-width: 520px; }
+.goal-bar-outer { height: 26px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--stroke); overflow: hidden; }
+.goal-bar-fill { height: 100%; width: 0%; border-radius: 999px; background: var(--gold-grad); transition: width .8s ease; }
+body.no-fx .goal-bar-fill, body.lite .goal-bar-fill { transition: none; }
+.goal-bar-label { margin-top: 10px; font-size: 22px; font-weight: 800; }
+.goal-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.goal-num { padding: 18px 20px; }
+.goal-num .lbl { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.goal-num .val { font-size: 36px; font-weight: 850; margin-top: 8px; color: var(--green); }
+.goal-num.gold .val { color: var(--gold); }
+.goal-num.pink .val { color: var(--red); }
+.milestones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; width: 100%; }
+.ms {
+  padding: 14px 18px; text-align: center; font-size: 15px; font-weight: 800; letter-spacing: .06em;
+  color: var(--muted); background: var(--surface-2); border: 1px solid var(--stroke); border-radius: 14px;
+}
+.ms.reached { color: var(--gold); border-color: rgba(251,191,36,.45); background: rgba(251,191,36,.10); }
+body:not(.no-fx):not(.lite) .ms.reached { box-shadow: 0 0 24px rgba(251,191,36,.14); }
 
-        .stat-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 4px;
-            background: linear-gradient(90deg, var(--card-color), transparent);
-        }
+/* ===== БЕГУЩАЯ СТРОКА ===== */
+.ticker {
+  flex: 0 0 auto; height: 56px; z-index: 5; display: flex; align-items: center; overflow: hidden;
+  background: rgba(5, 9, 20, .78); border-top: 1px solid var(--stroke);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+body.no-fx .ticker, body.lite .ticker { backdrop-filter: none; -webkit-backdrop-filter: none; background: #0c1424; }
+.ticker.hidden { display: none; }
+.ticker-label {
+  flex: 0 0 auto; margin-left: 46px; padding: 5px 12px; border-radius: 6px;
+  background: var(--grad); color: #06101c; font-size: 11px; font-weight: 900; letter-spacing: .16em;
+}
+body[data-theme="matrix"] .ticker-label { color: #001a08; }
+.ticker-window { flex: 1; overflow: hidden; margin-left: 20px; }
+.ticker-track { display: flex; white-space: nowrap; width: max-content; }
+body:not(.no-fx):not(.lite) .ticker-track { animation: marquee 32s linear infinite; }
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.ticker-part { padding-right: 60px; font-size: 19px; font-weight: 750; color: var(--text); }
+.ticker-part .sep { color: var(--gold); margin: 0 18px; }
+body.no-fx .ticker-track, body.lite .ticker-track { width: 100%; }
+body.no-fx .ticker-part:last-child, body.lite .ticker-part:last-child { display: none; }
+body.no-fx .ticker-part, body.lite .ticker-part { overflow: hidden; text-overflow: ellipsis; }
 
-        .stat-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 30px rgba(255, 215, 0, 0.1);
-        }
+/* ===== ЗВУК + BLAST ===== */
+.mute-btn {
+  position: fixed; right: 40px; bottom: 70px; z-index: 8; display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 15px; border-radius: 999px; background: var(--surface); color: var(--text);
+  border: 1px solid var(--stroke); font-family: var(--font); font-size: 13px; font-weight: 750;
+  cursor: pointer; backdrop-filter: blur(14px);
+}
+body.no-fx .mute-btn, body.lite .mute-btn { backdrop-filter: none; }
+.mute-btn svg { width: 16px; height: 16px; }
+.mute-btn.muted { color: var(--muted); }
+.ticker.hidden ~ .mute-btn { bottom: 18px; }
 
-        .stat-icon {
-            font-size: 2.5em;
-            margin-bottom: 15px;
-        }
-
-        .stat-title {
-            color: #aaa;
-            font-size: 0.9em;
-            margin-bottom: 10px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        .stat-value {
-            font-size: 2.5em;
-            font-weight: bold;
-            margin-bottom: 10px;
-        }
-
-        .charts-section {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
-            gap: 30px;
-            margin-bottom: 40px;
-        }
-
-        .chart-container {
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 15px;
-            padding: 25px;
-            border: 1px solid rgba(255, 215, 0, 0.2);
-        }
-
-        .chart-title {
-            color: #ffd700;
-            margin-bottom: 120px;
-            text-align: center;
-            font-size: 1.2em;
-        }
-
-        .chart {
-            height: 350px;
-            position: relative;
-        }
-
-        .chart-bar {
-            display: flex;
-            align-items: flex-end;
-            height: 200px;
-            gap: 20px;
-            padding: 20px 0;
-            justify-content: center;
-        }
-
-        .bar {
-            width: 60px;
-            background: linear-gradient(to top, var(--bar-color), var(--bar-color-light));
-            border-radius: 5px 5px 0 0;
-            position: relative;
-            min-height: 5px;
-        }
-
-        .bar-label {
-            position: absolute;
-            
-            bottom: -50px;
-            left: 0;
-            right: 0;
-            text-align: center;
-            color: #aaa;
-            font-size: 0.9em;
-        }
-
-        .bar-value {
-            position: absolute;
-            top: -25px;
-            left: 0;
-            right: 0;
-            text-align: center;
-            color: #ffd700;
-            font-weight: bold;
-        }
-
-        .winners-section {
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 15px;
-            padding: 25px;
-            border: 1px solid rgba(255, 215, 0, 0.2);
-            margin-bottom: 40px;
-        }
-
-        .section-title {
-            color: #ffd700;
-            margin-bottom: 25px;
-            font-size: 1.5em;
-            text-align: center;
-            border-bottom: 2px solid rgba(255, 215, 0, 0.3);
-            padding-bottom: 10px;
-        }
-
-        .winners-table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        .winners-table th {
-            background: rgba(255, 215, 0, 0.1);
-            padding: 15px;
-            text-align: left;
-            color: #ffd700;
-            border-bottom: 2px solid rgba(255, 215, 0, 0.3);
-        }
-
-        .winners-table td {
-            padding: 15px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .winners-table tr:hover {
-            background: rgba(255, 215, 0, 0.05);
-        }
-
-        .winner-rank {
-            width: 50px;
-            text-align: center;
-            font-weight: bold;
-            color: #ffd700;
-        }
-
-        .prize-badge {
-            padding: 5px 10px;
-            border-radius: 4px;
-            font-size: 0.9em;
-            font-weight: bold;
-        }
-
-        .candy-badge { background: rgba(255, 107, 107, 0.2); color: #FF6B6B; }
-        .hengi-badge { background: rgba(78, 205, 196, 0.2); color: #4ECDC4; }
-        .smarticks-badge { background: rgba(255, 209, 102, 0.2); color: #FFD166; }
-        .jackpot-badge { background: rgba(255, 215, 0, 0.2); color: #FFD700; }
-
-        .realtime-updates {
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 15px;
-            padding: 25px;
-            border: 1px solid rgba(255, 215, 0, 0.2);
-        }
-
-        .update-item {
-            padding: 15px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .update-item:last-child {
-            border-bottom: none;
-        }
-
-        .update-time {
-            color: #aaa;
-            font-size: 0.9em;
-        }
-
-        .update-text {
-            flex: 1;
-            margin: 0 15px;
-        }
-
-        .jackpot-alert {
-            animation: jackpotBlink 1s infinite;
-            border: 2px solid #ffd700;
-            background: rgba(255, 215, 0, 0.1);
-        }
-
-        @keyframes jackpotBlink {
-            0%, 100% { box-shadow: 0 0 10px rgba(255, 215, 0, 0.5); }
-            50% { box-shadow: 0 0 20px rgba(255, 215, 0, 0.8); }
-        }
-
-        @media (max-width: 768px) {
-            .stats-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .charts-section {
-                grid-template-columns: 1fr;
-            }
-
-            h1 {
-                font-size: 2em;
-            }
-
-            .stat-value {
-                font-size: 2em;
-            }
-        }
-    </style>
+.blast {
+  position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 50%, rgba(251,191,36,.22), rgba(5,8,20,.94) 62%);
+  text-align: center; padding: 60px;
+}
+body[data-theme="matrix"] .blast { background: radial-gradient(circle at 50% 50%, rgba(0,255,65,.18), rgba(0,4,2,.96) 62%); }
+.blast.show { display: flex; }
+.blast-halo {
+  position: absolute; width: 840px; height: 840px; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from 0deg, transparent, var(--gold), var(--red), var(--a1), transparent);
+  filter: blur(90px); opacity: .34;
+}
+body.no-fx .blast-halo, body.lite .blast-halo { display: none; }
+body:not(.no-fx):not(.lite) .blast.show .blast-halo { animation: spin 4s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.blast-inner { position: relative; padding: 56px 80px; border-radius: 30px; background: rgba(8,13,26,.68);
+               border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(20px); }
+body.no-fx .blast-inner, body.lite .blast-inner { backdrop-filter: none; }
+.blast-kicker { font-size: 15px; font-weight: 900; letter-spacing: .32em; color: var(--gold); }
+.blast-text {
+  font-size: 118px; font-weight: 900; line-height: 1.05; letter-spacing: -.04em;
+  margin: 22px 0; background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+body.no-fx .blast-text, body.lite .blast-text { background: none; color: var(--gold); }
+.blast-hint { font-size: 16px; font-weight: 750; letter-spacing: .1em; color: var(--muted); }
+</style>
 </head>
-<body>
-    <div class="stats-header">
-        <div class="header-content">
-            <h1>📊 СТАТИСТИКА ИГРОВОГО АВТОМАТА</h1>
-            <div class="win-rate-badge">100% ВЫИГРЫШЕЙ!</div>
-            <div class="timestamp" id="timestamp">Обновлено: --:--:--</div>
-            <div class="nav-buttons">
-                <a href="/" class="nav-btn">🎰 К автомату</a>
-                <a href="/stats" class="nav-btn">🔄 Обновить</a>
-            </div>
-        </div>
+<body data-theme="{{ projector.theme }}" data-layout="{{ projector.layout }}"
+      class="{% if projector.lite %}lite{% endif %} {% if not projector.show_fx %}no-fx{% endif %} {% if projector.show_net_profit %}show-net{% else %}hide-net{% endif %} {% if not projector.show_qr %}hide-qr{% endif %} {% if not projector.show_feed %}hide-feed{% endif %}">
+<div class="stage" id="stage">
+
+<svg style="display:none" aria-hidden="true">
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path fill="currentColor" d="M13 2 4.5 13.5H11L10 22l8.5-11.5H13L13 2Z"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path fill="currentColor" d="M18 4h3v3a4 4 0 0 1-4 4h-.4A5.5 5.5 0 0 1 13 13.9V18h4v3H7v-3h4v-4.1A5.5 5.5 0 0 1 7.4 11H7a4 4 0 0 1-4-4V4h3V2h12v2ZM5 6v1a2 2 0 0 0 2 2V6H5Zm14 0v3a2 2 0 0 0 2-2V6h-2Z"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 3.2c3.8 0 6.8 3 6.8 6.8s-3 6.8-6.8 6.8-6.8-3-6.8-6.8 3-6.8 6.8-6.8Zm.9 3.2h-1.8v1.2c-1.2.2-2 1-2 2.2 0 1.4.9 2 2.3 2.3l.5.1v1.8h1.8v-1.8l.5-.1c1.4-.3 2.3-.9 2.3-2.3 0-1.2-.8-2-2-2.2V8.4Zm-.9 4.3c-.5 0-.8-.2-.8-.6 0-.4.3-.6.8-.6s.8.2.8.6c0 .4-.3.6-.8.6Z"/></symbol>
+  <symbol id="i-game" viewBox="0 0 24 24"><path fill="currentColor" d="M6 6h12a5 5 0 0 1 5 5v4a4 4 0 0 1-6.8 2.8L14 16h-4l-2.2 1.8A4 4 0 0 1 1 15v-4a5 5 0 0 1 5-5Zm1 4v2H4v2h3v2h2v-2h2v-2H9v-2H7Zm8.5 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm3 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path fill="currentColor" d="m12 2 2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2L12 2Zm7 14 .9 2.6L22.5 19l-2.6.9L19 22.5l-.9-2.6L15.5 19l2.6-.9L19 15.5Z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a6 6 0 0 0-6 6v4l-2 3v2h16v-2l-2-3V8a6 6 0 0 0-6-6Zm-2 17a2 2 0 0 0 4 0h-4Z"/></symbol>
+  <symbol id="i-cards" viewBox="0 0 24 24"><path fill="currentColor" d="M3 6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6Zm4 3v2h6V9H7Zm0 4v2h9v-2H7Zm-2 8 2-3h12l2 3H5Z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path fill="currentColor" d="M4 20h16v2H2V2h2v18Zm4-3V11h3v6H8Zm5 0V7h3v10h-3Zm5 0V4h3v13h-3Z"/></symbol>
+  <symbol id="i-vol" viewBox="0 0 24 24"><path fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4Zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4ZM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6Z"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4Zm11.6 1.4 1.4-1.4 1.4 1.4 1.4-1.4 1.4 1.4-1.4 1.4 1.4 1.4-1.4 1.4-1.4-1.4-1.4 1.4-1.4-1.4 1.4-1.4-1.4-1.4Z"/></symbol>
+</svg>
+
+<div class="bg-fx"><div class="orb a"></div><div class="orb b"></div><div class="grid-lines"></div></div>
+
+<header class="topbar">
+  <div class="brand-lockup">
+    <div class="logo-chip"><svg><use href="#i-bolt"/></svg></div>
+    <div class="title-wrap">
+      <div class="eyebrow">ШКОЛЬНАЯ БЛАГОТВОРИТЕЛЬНАЯ ЯРМАРКА · LIVE</div>
+      <div class="display" id="titleDash">{{ projector.title }}</div>
     </div>
+  </div>
+  <div class="head-right">
+    <span class="site-pill">{{ brand.site }}</span>
+    <span class="social-pill">{{ brand.social }}</span>
+    <span class="live-pill"><span class="live-dot"></span> LIVE <span class="clock">--:--:--</span></span>
+  </div>
+</header>
 
-    <div class="stats-container">
-        <div class="stats-grid" id="statsGrid">
-            <!-- Статистика загружается здесь -->
-        </div>
+<!-- ===== DASHBOARD ===== -->
+<section class="screen screen-dashboard">
+  <div class="kpis">
+    <div class="glass kpi gold"><div class="kpi-top"><span class="kpi-label">Собрано смартиков</span><span class="kpi-icon"><svg><use href="#i-coin"/></svg></span></div><div class="kpi-val" id="collected">0</div></div>
+    <div class="glass kpi cyan"><div class="kpi-top"><span class="kpi-label">Всего игр</span><span class="kpi-icon"><svg><use href="#i-game"/></svg></span></div><div class="kpi-val" id="spins">0</div></div>
+    <div class="glass kpi pink"><div class="kpi-top"><span class="kpi-label">Джекпотов</span><span class="kpi-icon"><svg><use href="#i-spark"/></svg></span></div><div class="kpi-val" id="jackpots">0</div></div>
+    <div class="glass kpi accent"><div class="kpi-top"><span class="kpi-label">Карт / конфет к выдаче</span><span class="kpi-icon"><svg><use href="#i-cards"/></svg></span></div><div class="kpi-val" id="cards">0 / 0</div></div>
+    <div class="glass kpi green net-kpi"><div class="kpi-top"><span class="kpi-label">Чистая прибыль</span><span class="kpi-icon"><svg><use href="#i-chart"/></svg></span></div><div class="kpi-val" id="net">0</div></div>
+  </div>
 
-        <div class="charts-section">
-            <div class="chart-container">
-                <h3 class="chart-title">📈 РАСПРЕДЕЛЕНИЕ ПРИЗОВ</h3>
-                <div class="chart">
-                    <div class="chart-bar" id="prizeChart">
-                        <!-- График загружается здесь -->
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="winners-section">
-            <h3 class="section-title">🏆 ТОП ПОБЕДИТЕЛЕЙ (СМАРТИКИ)</h3>
-            <table class="winners-table" id="winnersTable">
-                <!-- Таблица загружается здесь -->
-            </table>
-        </div>
-
-        <div class="realtime-updates">
-            <h3 class="section-title">🔔 ПОСЛЕДНИЕ ВЫИГРЫШИ</h3>
-            <div id="updatesList">
-                <!-- Обновления загружаются здесь -->
-            </div>
-        </div>
+  <div class="dash-cols">
+    <div class="glass panel-pad">
+      <div class="panel-head"><div class="panel-title"><svg><use href="#i-trophy"/></svg> ТОП ДЭПЕРОВ</div><span class="panel-kicker">Обновление в реальном времени</span></div>
+      <table class="lb-table"><tbody id="leaderboard"></tbody></table>
     </div>
+    <div class="dash-right">
+      <div class="glass panel-pad feed-block" style="flex:1">
+        <div class="panel-head"><div class="panel-title"><svg><use href="#i-bell"/></svg> ПОСЛЕДНИЕ ВЫИГРЫШИ</div><span class="panel-kicker">LIVE FEED</span></div>
+        <div class="feed" id="feed"></div>
+      </div>
+      <div class="glass qr-block">
+        <div class="qr-row">
+          <div class="qr-box"><img id="qrDash" alt="QR"></div>
+          <div class="qr-caption">
+            <div class="qr-kicker">ЗАЛЕТАЙ С ТЕЛЕФОНА</div>
+            <div class="qr-main">Играй прямо сейчас</div>
+            <div class="qr-url" id="qrDashUrl">{{ brand.site }}</div>
+            <div class="qr-sub">Призы: {{ brand.claim_point }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 
-    <script>
-        let lastUpdateTime = null;
+<!-- ===== LEADERBOARD FOCUS ===== -->
+<section class="screen screen-leaderboard lb-focus">
+  <div class="lb-focus-grid">
+    <div class="glass panel-pad">
+      <div class="panel-head"><div class="panel-title"><svg><use href="#i-trophy"/></svg> ТОП-10 ДЭПЕРОВ</div><span class="panel-kicker">СМАРТИКИ · LIVE</span></div>
+      <table class="lb-table"><tbody id="leaderboardBig"></tbody></table>
+    </div>
+    <div class="lb-side">
+      <div class="glass champion">
+        <div class="champ-label">👑 ЛИДЕР ЭФИРА</div>
+        <div class="champ-avatar" id="champAvatar">?</div>
+        <div class="champ-name" id="champName">Ждём первого дэпера</div>
+        <div class="champ-card" id="champCard">Запускайте автоматы</div>
+        <div class="champ-pts" id="champPts">0 🪙</div>
+      </div>
+      <div class="lb-mini-stats">
+        <div class="glass lb-mini gold"><div class="lbl">Собрано</div><div class="val" id="collectedBig">0</div></div>
+        <div class="glass lb-mini"><div class="lbl">Джекпотов</div><div class="val" id="jackpotsBig">0</div></div>
+      </div>
+      <div class="glass lb-qr">
+        <div class="qr-row">
+          <div class="qr-box"><img id="qrLb" alt="QR"></div>
+          <div class="qr-caption">
+            <div class="qr-kicker">ТВОЙ ХОД</div>
+            <div class="qr-main">Играй с телефона</div>
+            <div class="qr-url">{{ brand.site }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 
-        async function loadStats() {
-            try {
-                const response = await fetch('/api/stats/live');
-                const data = await response.json();
+<!-- ===== PROMO POSTER ===== -->
+<section class="screen screen-promo">
+  <div class="promo-hero">
+    <div class="eyebrow">КИБЕР-СЛОТЫ · BRAWL CLAW · КИБЕР-РУЛЕТКА</div>
+    <div class="huge" id="titlePromo">{{ projector.title }}</div>
+    <div class="tagline">ИГРАЙ · ВЫИГРЫВАЙ · ЗАБИРАЙ КОНФЕТЫ В {{ brand.claim_point | upper }}</div>
+  </div>
+  <div class="tiers">
+    <div class="glass tier" style="--tier-color:#34d399">
+      <div class="tier-top"><span class="tier-name">БАЗА</span><span class="tier-icon">🍬</span></div>
+      <div class="tier-price">10 <small>🪙</small></div>
+      <div class="tier-prize">Конфетка барбариска · Ассорти шоколад · 5 🪙 · Джекпот 10 🪙</div>
+      <div class="tier-odds"><div class="odds-bar"><span></span><span></span><span></span><span></span></div><div class="odds-label"><span>50 / 35 / 10 / 5%</span><span>ШАНСЫ</span></div></div>
+    </div>
+    <div class="glass tier" style="--tier-color:#38bdf8">
+      <div class="tier-top"><span class="tier-name">БРОНЗА</span><span class="tier-icon">🍫</span></div>
+      <div class="tier-price">15 <small>🪙</small></div>
+      <div class="tier-prize">Шоколад 2 шт. · Чупа-чупс / Мармелад · 5 🪙 · Джекпот 15 🪙</div>
+      <div class="tier-odds"><div class="odds-bar"><span></span><span></span><span></span><span></span></div><div class="odds-label"><span>50 / 35 / 10 / 5%</span><span>ШАНСЫ</span></div></div>
+    </div>
+    <div class="glass tier" style="--tier-color:#cbd5e1">
+      <div class="tier-top"><span class="tier-name">СЕРЕБРО</span><span class="tier-icon">🎁</span></div>
+      <div class="tier-price">25 <small>🪙</small></div>
+      <div class="tier-prize">Мини-батончик · Сладкий пакетик · 10 🪙 · Джекпот 25 🪙</div>
+      <div class="tier-odds"><div class="odds-bar"><span></span><span></span><span></span><span></span></div><div class="odds-label"><span>50 / 35 / 10 / 5%</span><span>ШАНСЫ</span></div></div>
+    </div>
+    <div class="glass tier" style="--tier-color:#fbbf24">
+      <div class="tier-top"><span class="tier-name">ЗОЛОТО</span><span class="tier-icon">👑</span></div>
+      <div class="tier-price">50 <small>🪙</small></div>
+      <div class="tier-prize">Большой Twix · VIP-набор · 15 🪙 · МЕГА-ДЖЕКПОТ 50 🪙</div>
+      <div class="tier-odds"><div class="odds-bar"><span></span><span></span><span></span><span></span></div><div class="odds-label"><span>50 / 35 / 10 / 5%</span><span>ШАНСЫ</span></div></div>
+    </div>
+  </div>
+  <div class="glass promo-bottom">
+    <div class="promo-qr qr-box"><img id="qrPromo" alt="QR"></div>
+    <div>
+      <div class="eyebrow">СКАНИРУЙ И ИГРАЙ</div>
+      <div class="promo-url">{{ brand.site }}</div>
+      <div class="promo-claim">{{ brand.social }} · Карты и призы: {{ brand.claim_point }}</div>
+    </div>
+  </div>
+</section>
 
-                if (data.success) {
-                    updateTimestamp();
-                    updateStatsGrid(data.stat_cards);
-                    updatePrizeChart(data.prize_distribution);
-                    updateTopWinners(data.top_winners);
-                    updateRecentUpdates(data);
-                }
-            } catch (error) {
-                console.error('Ошибка загрузки статистики:', error);
-            }
-        }
+<!-- ===== GOAL TRACKER ===== -->
+<section class="screen screen-goal">
+  <div class="goal-wrap">
+    <div class="goal-hero">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 320 320">
+          <defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="var(--a1)"/><stop offset="100%" stop-color="var(--gold)"/></linearGradient></defs>
+          <circle class="ring-bg" cx="160" cy="160" r="140"/>
+          <circle class="ring-fg" id="goalRing" cx="160" cy="160" r="140" stroke-dasharray="879.6" stroke-dashoffset="879.6"/>
+        </svg>
+        <div class="ring-center"><div class="goal-pct" id="goalPct">0%</div><div class="goal-pct-label">ЦЕЛЬ ВЫПОЛНЕНА</div></div>
+      </div>
+      <div class="goal-info">
+        <div class="eyebrow">🎯 ЦЕЛЬ ЯРМАРКИ</div>
+        <div class="display" id="titleGoal">8 000 СМАРТИКОВ</div>
+        <div class="goal-bar-outer"><div class="goal-bar-fill" id="goalFill"></div></div>
+        <div class="goal-bar-label" id="goalBarLabel">0 / 8 000 🪙</div>
+        <div class="goal-nums">
+          <div class="glass goal-num gold"><div class="lbl">Собрано</div><div class="val" id="goalCollected">0</div></div>
+          <div class="glass goal-num pink"><div class="lbl">Осталось</div><div class="val" id="goalLeft">8 000</div></div>
+          <div class="glass goal-num"><div class="lbl">Игр сыграно</div><div class="val" id="goalSpins">0</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="milestones" id="milestones">
+      <div class="ms" data-ms="25">25% · РАЗОГРЕВ</div>
+      <div class="ms" data-ms="50">50% · ПОЛПУТИ</div>
+      <div class="ms" data-ms="75">75% · ФИНИШНАЯ ПРЯМАЯ</div>
+      <div class="ms" data-ms="100">100% · ЦЕЛЬ ВЗЯТА</div>
+    </div>
+  </div>
+</section>
 
-        function updateTimestamp() {
-            const now = new Date();
-            const timeString = now.toLocaleTimeString('ru-RU');
-            document.getElementById('timestamp').textContent = `Обновлено: ${timeString}`;
-            lastUpdateTime = now;
-        }
+<div class="ticker" id="ticker"><span class="ticker-label">LIVE</span><div class="ticker-window"><div class="ticker-track" id="tickerTrack"></div></div></div>
+<button class="mute-btn" id="muteBtn" title="Вкл/выкл звук фанфар"><svg><use href="#i-vol"/></svg><span>ЗВУК</span></button>
 
-        function updateStatsGrid(cards) {
-            const statsGrid = document.getElementById('statsGrid');
+<div class="blast" id="blast">
+  <div class="blast-halo"></div>
+  <div class="blast-inner">
+    <div class="blast-kicker" id="blastKicker">HYPE / JACKPOT BLAST</div>
+    <div class="blast-text" id="blastText">👑 НОВЫЙ ЛИДЕР ТОПА!</div>
+    <div class="blast-hint">{{ brand.site }} · ПРИЗЫ: {{ brand.claim_point }}</div>
+  </div>
+</div>
 
-            statsGrid.innerHTML = cards.map(card => `
-                <div class="stat-card" style="--card-color: ${card.color}">
-                    <div class="stat-icon">${card.icon}</div>
-                    <div class="stat-title">${card.title}</div>
-                    <div class="stat-value" style="color: ${card.color}">${card.value}</div>
-                </div>
-            `).join('');
-        }
+<script>
+const $ = id => document.getElementById(id);
+const BRAND = {{ brand|tojson }};
+let cfg = {{ projector|tojson }};
+let lastBlastId = cfg.blast_id;
+let lastTicker = null;
+let lastQrUrl = null;
+let lastLbSig = '';
+let lastLbBigSig = '';
+let lastFeedSig = '';
+let audioCtx = null;
+let blastTimer = null;
+const numCache = new Map();
 
-        function updatePrizeChart(distribution) {
-            const chart = document.getElementById('prizeChart');
-            const maxValue = Math.max(...Object.values(distribution));
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function fmt(n) { return Number(n || 0).toLocaleString('ru-RU'); }
+function icon(id) { return '<svg><use href="#i-' + id + '"/></svg>'; }
 
-            const prizeConfig = {
-                'candy': { label: 'Конфеты', color: '#FF6B6B', light: '#FF6B6B80' },
-                'hengi': { label: 'Хенги', color: '#4ECDC4', light: '#4ECDC480' },
-                '5_smarticks': { label: '5 смартиков', color: '#FFD166', light: '#FFD16680' },
-                '10_smarticks': { label: '10 смартиков', color: '#06D6A0', light: '#06D6A080' }
-            };
+function setNum(id, target, suffix) {
+  const el = $(id);
+  const from = numCache.has(id) ? numCache.get(id) : target;
+  numCache.set(id, target);
+  const txt = v => fmt(Math.round(v)) + (suffix || '');
+  if (from === target || cfg.lite || !cfg.show_fx) { el.textContent = txt(target); return; }
+  const t0 = performance.now(), dur = 480;
+  function step(now) {
+    const p = Math.min(1, (now - t0) / dur);
+    el.textContent = txt(from + (target - from) * (1 - Math.pow(1 - p, 3)));
+    if (p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
 
-            chart.innerHTML = Object.entries(distribution).map(([prize, value]) => {
-                const config = prizeConfig[prize] || { label: prize, color: '#FFD700', light: '#FFD70080' };
-                const height = (value / maxValue) * 180;
+function applyConfig(next) {
+  cfg = next;
+  const b = document.body;
+  b.dataset.theme = cfg.theme;
+  b.dataset.layout = cfg.layout;
+  b.classList.toggle('lite', !!cfg.lite);
+  b.classList.toggle('no-fx', !cfg.show_fx);
+  b.classList.toggle('show-net', !!cfg.show_net_profit);
+  b.classList.toggle('hide-net', !cfg.show_net_profit);
+  b.classList.toggle('hide-qr', !cfg.show_qr);
+  b.classList.toggle('hide-feed', !cfg.show_feed);
 
-                return `
-                    <div class="bar" style="height: ${height}px; --bar-color: ${config.color}; --bar-color-light: ${config.light}">
-                        <div class="bar-value">${value}%</div>
-                        <div class="bar-label">${config.label}</div>
-                    </div>
-                `;
-            }).join('');
-        }
+  document.querySelectorAll('.display').forEach(el => {
+    if (el.id !== 'titleGoal') el.textContent = cfg.title;
+  });
+  $('titleGoal').textContent = fmt(cfg.goal_target) + ' СМАРТИКОВ';
+  $('muteBtn').classList.toggle('muted', !!cfg.muted);
+  $('muteBtn').innerHTML = icon(cfg.muted ? 'mute' : 'vol') + '<span>' + (cfg.muted ? 'БЕЗ ЗВУКА' : 'ЗВУК') + '</span>';
 
-        function updateTopWinners(winners) {
-            const table = document.getElementById('winnersTable');
+  if (cfg.ticker !== lastTicker) {
+    lastTicker = cfg.ticker;
+    $('ticker').classList.toggle('hidden', !cfg.ticker);
+    if (cfg.ticker) {
+      const part = '<span class="ticker-part">' + esc(cfg.ticker) +
+        '<span class="sep">✦</span>' + esc(BRAND.site) +
+        '<span class="sep">✦</span>' + esc(BRAND.social) + '</span>';
+      $('tickerTrack').innerHTML = part + part;
+    }
+  }
+  const qr = '/api/qr.svg?text=' + encodeURIComponent(cfg.qr_url || 'http://ki-link.ru') + '&v=' + (cfg.revision || 1);
+  if (cfg.qr_url !== lastQrUrl) {
+    lastQrUrl = cfg.qr_url;
+    ['qrDash', 'qrLb', 'qrPromo'].forEach(id => { $(id).src = qr; });
+    $('qrDashUrl').textContent = cfg.qr_url;
+  }
+  if (cfg.blast_id > lastBlastId) {
+    lastBlastId = cfg.blast_id;
+    runBlast(cfg.blast_text || cfg.hype_text, cfg.blast_sound && !cfg.muted);
+  }
+}
 
-            if (winners.length === 0) {
-                table.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 40px;">Пока нет победителей</td></tr>';
-                return;
-            }
+function fanfare() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = audioCtx || new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+      const t = audioCtx.currentTime + i * 0.13;
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(f, t);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.22, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.45);
+    });
+  } catch (e) {}
+}
 
-            table.innerHTML = `
-                <tr>
-                    <th>#</th>
-                    <th>Игрок</th>
-                    <th>Выигрышей</th>
-                    <th>Всего смартиков</th>
-                </tr>
-                ${winners.map((winner, index) => `
-                    <tr>
-                        <td class="winner-rank">${index + 1}</td>
-                        <td>${winner.player}</td>
-                        <td>${winner.wins}</td>
-                        <td>
-                            <span class="prize-badge smarticks-badge">
-                                ${winner.total_amount} 🪙
-                            </span>
-                        </td>
-                    </tr>
-                `).join('')}
-            `;
-        }
+function runBlast(text, sound) {
+  $('blastText').textContent = text || '👑 НОВЫЙ ЛИДЕР ТОПА!';
+  $('blastKicker').textContent = cfg.theme === 'matrix' ? '> SYSTEM JACKPOT DETECTED' : 'HYPE / JACKPOT BLAST';
+  $('blast').classList.add('show');
+  if (sound) fanfare();
+  clearTimeout(blastTimer);
+  blastTimer = setTimeout(() => $('blast').classList.remove('show'), 5000);
+}
 
-        function updateRecentUpdates(data) {
-            const updatesList = document.getElementById('updatesList');
-            const updates = [];
+function renderRows(id, rows, sigKey) {
+  const sig = rows.map(p => p.card_num + ':' + p.total_won).join('|');
+  if (sig === sigKey.value) return;
+  sigKey.value = sig;
+  if (!rows.length) {
+    $(id).innerHTML = '<tr><td><div class="empty">Пока нет игроков — запускайте автоматы!</div></td></tr>';
+    return;
+  }
+  const max = Math.max(1, rows[0].total_won);
+  $(id).innerHTML = rows.map((p, i) => {
+    const medal = i < 3 ? ['🥇','🥈','🥉'][i] : String(p.rank);
+    const monogram = esc((p.name || p.card_num).trim().charAt(0).toUpperCase());
+    const pct = Math.max(4, Math.round((p.total_won / max) * 100));
+    return '<tr><td><div class="lb-row ' + (i < 3 ? 'r' + (i + 1) : '') + '">' +
+      '<div class="rank-badge">' + medal + '</div>' +
+      '<div class="avatar">' + monogram + '</div>' +
+      '<div class="player"><div class="player-name">' + esc(p.name) + '</div>' +
+      '<div class="player-card">КАРТА №' + esc(p.card_num) + '</div>' +
+      '<div class="mini-bar"><i style="width:' + pct + '%"></i></div></div>' +
+      '<div class="pts">' + fmt(p.total_won) + '<small>🪙</small></div>' +
+    '</div></td></tr>';
+  }).join('');
+}
 
-            // Добавляем последний джекпот
-            if (data.last_jackpot) {
-                updates.push({
-                    time: data.last_jackpot.time,
-                    text: `🎰 ${data.last_jackpot.player} выиграл ДЖЕКПОТ! (10 смартиков)`,
-                    isJackpot: true
-                });
-            }
+function renderData(d) {
+  const m = d.main;
+  document.querySelectorAll('.clock').forEach(el => { el.textContent = d.timestamp; });
+  setNum('collected', m.total_collected, ' 🪙');
+  setNum('collectedBig', m.total_collected, ' 🪙');
+  setNum('spins', m.total_spins);
+  setNum('jackpots', m.jackpots);
+  setNum('jackpotsBig', m.jackpots);
+  setNum('net', m.net_house, ' 🪙');
+  $('cards').textContent = fmt(m.total_cards) + ' / ' + fmt(m.unclaimed_candies);
 
-            // Добавляем статистику за час
-            updates.push({
-                time: 'Только что',
-                text: `🔄 ${data.main_stats.recent_spins_hour} спинов за последний час`,
-                isJackpot: false
-            });
+  renderRows('leaderboard', d.leaderboard.slice(0, 8), { get value() { return lastLbSig; }, set value(v) { lastLbSig = v; } });
+  renderRows('leaderboardBig', d.leaderboard.slice(0, 10), { get value() { return lastLbBigSig; }, set value(v) { lastLbBigSig = v; } });
 
-            updates.push({
-                time: 'Всего',
-                text: `📊 ${data.main_stats.total_spins} всего спинов, ${data.main_stats.jackpots_won} джекпотов`,
-                isJackpot: false
-            });
+  const top = d.leaderboard[0];
+  $('champAvatar').textContent = top ? esc((top.name || top.card_num).charAt(0).toUpperCase()) : '?';
+  $('champName').textContent = top ? top.name : 'Ждём первого дэпера';
+  $('champCard').textContent = top ? 'КАРТА №' + top.card_num : 'Запускайте автоматы';
+  $('champPts').textContent = fmt(top ? top.total_won : 0) + ' 🪙';
 
-            updatesList.innerHTML = updates.map(update => `
-                <div class="update-item ${update.isJackpot ? 'jackpot-alert' : ''}">
-                    <div class="update-time">${update.time}</div>
-                    <div class="update-text">${update.text}</div>
-                    <div>${update.isJackpot ? '🔥' : '📊'}</div>
-                </div>
-            `).join('');
-        }
+  const feedSig = d.recent.map(w => w.card_num + w.prize + w.time).join('|');
+  if (feedSig !== lastFeedSig) {
+    lastFeedSig = feedSig;
+    const fresh = lastFeedSig !== '' && d.recent.length &&
+      (!lastFeedSig.startsWith(d.recent[0].card_num + d.recent[0].prize + d.recent[0].time));
+    $('feed').innerHTML = d.recent.length ? d.recent.map((w, idx) =>
+      '<div class="win' + (w.jackpot ? ' jp' : '') + (fresh && idx === 0 ? ' new' : '') + '">' +
+      '<span class="card-chip">№' + esc(w.card_num) + '</span>' +
+      '<span class="prize">' + esc(w.prize) + '</span>' +
+      '<span class="time">' + esc(w.time) + '</span></div>').join('')
+      : '<div class="empty">Ожидаем первые выигрыши…</div>';
+  }
 
-        // Автоматическое обновление каждые 3 секунды
-        setInterval(loadStats, 3000);
+  const goal = Math.max(100, cfg.goal_target || 8000);
+  const pct = Math.min(100, (m.total_collected / goal) * 100);
+  $('goalPct').textContent = pct.toFixed(1) + '%';
+  $('goalFill').style.width = pct + '%';
+  $('goalRing').style.strokeDashoffset = String(879.6 * (1 - pct / 100));
+  $('goalBarLabel').textContent = fmt(m.total_collected) + ' / ' + fmt(goal) + ' 🪙';
+  $('goalCollected').textContent = fmt(m.total_collected) + ' 🪙';
+  $('goalLeft').textContent = fmt(Math.max(0, goal - m.total_collected)) + ' 🪙';
+  $('goalSpins').textContent = fmt(m.total_spins);
+  document.querySelectorAll('#milestones .ms').forEach(el => {
+    el.classList.toggle('reached', pct >= Number(el.dataset.ms));
+  });
+}
 
-        // Загрузка при старте
-        document.addEventListener('DOMContentLoaded', loadStats);
+async function poll() {
+  try {
+    const d = await fetch('/api/stats/live').then(r => r.json());
+    if (!d.ok) return;
+    if (d.projector) applyConfig(d.projector);
+    renderData(d);
+  } catch (e) {}
+}
 
-        // Кнопка обновления
-        document.querySelectorAll('.nav-btn').forEach(btn => {
-            if (btn.textContent.includes('Обновить')) {
-                btn.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    loadStats();
-                });
-            }
-        });
-    </script>
+$('muteBtn').onclick = async () => {
+  try {
+    const d = await fetch('/api/projector/config', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({muted: !cfg.muted}),
+    }).then(r => r.json());
+    if (d.ok) applyConfig(d.projector);
+  } catch (e) {}
+};
+
+function fitStage() {
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  document.documentElement.style.setProperty('--s', String(s));
+}
+addEventListener('resize', fitStage);
+addEventListener('fullscreenchange', fitStage);
+fitStage();
+
+applyConfig(cfg);
+poll();
+setInterval(poll, 1500);
+</script>
+</div>
+{% include 'fullscreen.html' %}
 </body>
 </html>
