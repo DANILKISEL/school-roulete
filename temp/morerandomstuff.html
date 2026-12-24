@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>СМАРТ-ДРОП 2026 — Печатный лист А4 (Пустые 3×3 карты)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Панель управления (скрывается при печати) */
+    .toolbar {
+      width: 210mm;
+      max-width: 100%;
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 14px 20px;
+      border-radius: 14px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .toolbar-info h1 {
+      margin: 0;
+      font-size: 17px;
+      color: #fbbf24;
+    }
+
+    .toolbar-info p {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn {
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      background: #334155;
+      color: #fff;
+    }
+
+    .btn.print {
+      background: #22c55e;
+      color: #052e16;
+    }
+
+    /* Лист формата A4 (210 × 297 мм) */
+    .a4-sheet {
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      color: #000000;
+      padding: 8mm 10mm;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.5);
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(6, 1fr);
+      gap: 4mm;
+    }
+
+    /* Карточка 85.6 × 44 мм (помещается 12 штук на один лист А4!) */
+    .vip-card {
+      border: 1.5px dashed #94a3b8;
+      border-radius: 8px;
+      padding: 4mm 5mm;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4mm;
+      background: #ffffff;
+    }
+
+    .matrix-box {
+      width: 34mm;
+      height: 34mm;
+      flex-shrink: 0;
+    }
+
+    .card-meta {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      padding: 1mm 0;
+    }
+
+    .brand-top {
+      font-size: 8pt;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: #000000;
+      border-bottom: 1.5px solid #000000;
+      padding-bottom: 1.5mm;
+    }
+
+    .brand-title {
+      font-size: 12pt;
+      font-weight: 900;
+      line-height: 1.1;
+      margin: 1.5mm 0;
+      color: #000000;
+    }
+
+    .pin-line {
+      font-size: 8.5pt;
+      font-weight: 700;
+      color: #000000;
+      margin-top: auto;
+    }
+
+    .pin-box {
+      display: inline-block;
+      border-bottom: 1.5px solid #000000;
+      width: 22mm;
+      height: 4mm;
+    }
+
+    .footer-note {
+      font-size: 6.8pt;
+      color: #475569;
+      margin-top: 1.5mm;
+    }
+
+    /* Настройки строго под печать A4 без полей */
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .toolbar {
+        display: none !important;
+      }
+      .a4-sheet {
+        box-shadow: none;
+        width: 210mm;
+        height: 297mm;
+        padding: 6mm 8mm;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="toolbar-info">
+      <h1>🖨️ Лист А4: 12 пустых 3×3 VIP-карт</h1>
+      <p>Распечатай на обычной бумаге А4, разрежь по пунктиру и закрась по 3–5 клеток чёрным маркером</p>
+    </div>
+    <div class="toolbar-actions">
+      <button class="btn" id="guideToggle" onclick="toggleGuides()">Сетка: Светлая (рекомендуется)</button>
+      <button class="btn print" onclick="window.print()">🖨️ Печать (Ctrl + P)</button>
+    </div>
+  </div>
+
+  <div class="a4-sheet" id="sheet"></div>
+
+  <script>
+    let lightGuides = true;
+
+    function buildMatrixSvg() {
+      const strokeColor = lightGuides ? '#cbd5e1' : 'none';
+      const strokeWidth = lightGuides ? '0.8' : '0';
+      let cells = '';
+      const cellSize = 28;
+      const offset = 18;
+
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          const x = offset + c * cellSize;
+          const y = offset + r * cellSize;
+          cells += `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="#ffffff" stroke="${strokeColor}" stroke-width="${strokeWidth}" />`;
+        }
+      }
+
+      return `
+        <svg class="matrix-box" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="120" height="120" fill="#ffffff" />
+          <!-- Толстая внешняя рамка для авто-захвата камерой -->
+          <rect x="8" y="8" width="104" height="104" fill="none" stroke="#000000" stroke-width="7.5" />
+          <!-- Угловой треугольник ориентации (верх-лево) -->
+          <polygon points="8,8 27,8 8,27" fill="#000000" />
+          <!-- 9 пустых клеток для закрашивания маркером -->
+          ${cells}
+        </svg>
+      `;
+    }
+
+    function renderSheet() {
+      const sheet = document.getElementById('sheet');
+      let html = '';
+      for (let i = 0; i < 12; i++) {
+        html += `
+          <div class="vip-card">
+            ${buildMatrixSvg()}
+            <div class="card-meta">
+              <div class="brand-top">КАБИНЕТ №6 • KISELGRAM</div>
+              <div class="brand-title">СМАРТ-ДРОП<br>2026</div>
+              <div class="pin-line">PIN: <span class="pin-box"></span></div>
+              <div class="footer-note">smartdrop.ki-link.ru/m</div>
+            </div>
+          </div>
+        `;
+      }
+      sheet.innerHTML = html;
+    }
+
+    function toggleGuides() {
+      lightGuides = !lightGuides;
+      document.getElementById('guideToggle').textContent = lightGuides
+        ? 'Сетка: Светлая (рекомендуется)'
+        : 'Сетка: Скрыта';
+      renderSheet();
+    }
+
+    renderSheet();
+  </script>
+</body>
+</html>
