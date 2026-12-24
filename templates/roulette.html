@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<link rel="icon" href="data:,">
+<title>КИБЕР-РУЛЕТКА • СМАРТ-ДРОП 2026</title>
+<link rel="stylesheet" href="/static/css/base.css">
+<style>
+  body.rou-page { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+  #topbar { flex: 0 0 auto; }
+
+  .rou-wrap {
+    flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(290px, 350px) minmax(0, 1fr);
+    gap: 18px; padding: 18px 20px 20px;
+  }
+
+  /* ---------- Левая панель ---------- */
+  .rou-panel { padding: 20px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; min-height: 0; }
+  .panel-title { font-size: 12px; font-weight: 900; letter-spacing: .16em; color: var(--muted); text-transform: uppercase; margin-bottom: 10px; }
+  .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .bet-chip {
+    display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px;
+    border-radius: 16px; border: 1.5px solid var(--line); background: rgba(255, 255, 255, .04);
+    transition: transform .12s ease, border-color .12s ease; touch-action: manipulation;
+  }
+  .bet-chip:hover { border-color: rgba(255, 255, 255, .3); }
+  .bet-chip:active { transform: scale(.95); }
+  .bet-chip .bc-val { font-size: 24px; font-weight: 900; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .bet-chip .bc-lbl { font-size: 11px; font-weight: 800; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+  .bet-chip.active {
+    background: linear-gradient(180deg, #7DD3FC 0%, #38BDF8 55%, #0EA5E9 100%);
+    border-color: rgba(224, 242, 254, .9);
+  }
+  .bet-chip.active .bc-val, .bet-chip.active .bc-lbl { color: #04121F; }
+
+  .spin-big { width: 100%; height: clamp(62px, 9.4vh, 78px); font-size: clamp(20px, 3vh, 26px); border-radius: 20px; letter-spacing: .04em; }
+  .rou-hint { font-size: 12.5px; font-weight: 700; color: var(--muted); text-align: center; min-height: 18px; line-height: 1.4; }
+  .rou-hint.warn { color: #FDE68A; }
+
+  .paytable { display: flex; flex-direction: column; gap: 7px; }
+  .pt-row { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 13px; background: rgba(255, 255, 255, .035); border: 1px solid var(--line-soft); }
+  .pt-pct { flex: 0 0 auto; min-width: 46px; text-align: center; padding: 3px 6px; border-radius: 9px; background: rgba(56, 189, 248, .14); border: 1px solid rgba(56, 189, 248, .35); color: #BAE6FD; font-weight: 900; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .pt-emoji { font-size: 20px; flex: 0 0 auto; }
+  .pt-name { font-size: 13px; font-weight: 700; line-height: 1.25; }
+  .pt-name small { display: block; font-size: 11.5px; color: var(--muted); font-weight: 600; margin-top: 1px; }
+  .pt-row.jackpot { background: rgba(251, 191, 36, .08); border-color: rgba(251, 191, 36, .35); }
+  .pt-row.jackpot .pt-pct { background: rgba(251, 191, 36, .15); border-color: rgba(251, 191, 36, .4); color: #FDE68A; }
+  .rou-note { margin-top: auto; padding: 12px 14px; border-radius: 14px; font-size: 12.5px; font-weight: 700; color: var(--muted); background: rgba(168, 85, 247, .08); border: 1px solid rgba(168, 85, 247, .3); line-height: 1.5; }
+  .rou-note b { color: #E9D5FF; }
+
+  /* ---------- Колесо ---------- */
+  .rou-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(8px, 1.8vh, 18px); min-height: 0; padding: 10px 20px 14px; overflow: hidden; }
+  .rou-head { display: flex; align-items: center; gap: 12px; }
+  .rou-title { font-size: clamp(22px, 3.4vh, 34px); font-weight: 900; letter-spacing: .03em; }
+  .rou-title span { color: var(--purple); }
+
+  .wheel-area { position: relative; display: flex; align-items: center; justify-content: center; padding-top: 16px; }
+  .wheel-rim {
+    --size: min(50vh, 48vw, 520px);
+    position: relative; width: var(--size); height: var(--size); padding: 10px; border-radius: 50%;
+    background: conic-gradient(from 0deg, #38BDF8 0deg 90deg, #A855F7 90deg 180deg, #FBBF24 180deg 270deg, #EC4899 270deg 360deg);
+  }
+  .wheel {
+    position: relative; width: 100%; height: 100%; border-radius: 50%; overflow: hidden;
+    border: 3px solid #08101F; background: #1E293B; will-change: transform;
+    transition: transform 4.6s cubic-bezier(.12, .72, .1, 1);
+  }
+  .wheel-lines {
+    position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+    background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, .55) 0deg .7deg, rgba(255, 255, 255, 0) .7deg 18deg);
+  }
+  .wheel-gloss { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 32% 24%, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, 0) 42%); }
+  .seg-label {
+    position: absolute; left: 50%; top: 50%; width: 0; height: 0; display: flex; align-items: center; justify-content: center;
+    font-size: clamp(15px, 2.8vh, 27px); line-height: 1; pointer-events: none; user-select: none;
+    transform: rotate(var(--a)) translateY(calc(var(--size) * -0.355)) rotate(calc(-1 * var(--a)));
+  }
+  .wheel-hub {
+    position: absolute; left: 50%; top: 50%; width: 22%; height: 22%; transform: translate(-50%, -50%); z-index: 3;
+    border-radius: 50%; background: linear-gradient(180deg, #1E293B 0%, #0F172A 100%); border: 4px solid #08101F;
+    display: grid; place-items: center; font-size: clamp(20px, 4vh, 38px);
+    box-shadow: 0 0 0 3px rgba(125, 211, 252, .45);
+  }
+  .rim-dot { position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -5px 0 0 -5px; border-radius: 50%; z-index: 4; background: #FDE047; border: 2px solid #08101F; }
+  .pointer {
+    position: absolute; left: 50%; top: -14px; width: 52px; height: 52px; margin-left: -26px; z-index: 6;
+    background: #08101F; clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+  .pointer::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #FEF08A, #FBBF24 55%, #F59E0B); clip-path: polygon(17% 14%, 83% 14%, 50% 84%); }
+
+  /* ---------- Результат ---------- */
+  .rou-result { width: min(100%, 700px); min-height: 92px; display: flex; }
+  .rou-idle {
+    flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 14px;
+    border: 1.5px dashed var(--line); border-radius: 18px; color: var(--muted); font-weight: 700; font-size: 15px;
+  }
+  .rou-win {
+    flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 12px 18px;
+    border-radius: 18px; background: rgba(56, 189, 248, .09); border: 1.5px solid rgba(56, 189, 248, .45);
+    animation: popIn .28s cubic-bezier(.2, 1.2, .4, 1);
+  }
+  .rou-win.coins { background: rgba(34, 197, 94, .09); border-color: rgba(34, 197, 94, .5); }
+  .rou-win.jackpot { background: linear-gradient(120deg, #FDE68A 0%, #FBBF24 48%, #F59E0B 100%); border-color: #FEF3C7; color: #1F1300; }
+  .rou-win.jackpot .rw-sub, .rou-win.jackpot .rw-bet { color: rgba(31, 19, 0, .78); }
+  .rou-win.jackpot .rw-badge { background: #1F1300; color: #FDE68A; border-color: #1F1300; }
+  .rou-win.jackpot .rw-fallback { background: rgba(31, 19, 0, .12); border-color: rgba(31, 19, 0, .3); color: #1F1300; }
+  @keyframes popIn { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  .rw-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .rw-badge { display: inline-flex; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 900; letter-spacing: .12em; background: rgba(56, 189, 248, .16); border: 1px solid rgba(56, 189, 248, .45); color: #BAE6FD; }
+  .rw-bet { font-size: 12px; font-weight: 800; color: var(--muted); letter-spacing: .06em; }
+  .rw-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .rw-emoji { font-size: clamp(28px, 4.4vh, 42px); line-height: 1; flex: 0 0 auto; }
+  .rw-title { font-size: clamp(18px, 2.9vh, 27px); font-weight: 900; letter-spacing: -0.02em; line-height: 1.1; }
+  .rw-sub { font-size: 13.5px; font-weight: 700; color: var(--muted); }
+  .rw-fallback { margin-top: 4px; padding: 6px 10px; border-radius: 10px; font-size: 12.5px; font-weight: 800; background: rgba(251, 191, 36, .12); border: 1px solid rgba(251, 191, 36, .4); color: #FDE68A; }
+
+  @media (max-width: 1020px), (max-height: 560px) {
+    body.rou-page { height: auto; overflow: auto; }
+    .rou-wrap { grid-template-columns: 1fr; }
+    .rou-panel { order: 2; }
+    .wheel-rim { --size: min(64vw, 380px); }
+  }
+</style>
+</head>
+<body class="rou-page">
+<div id="topbar"></div>
+
+<main class="rou-wrap">
+  <aside class="rou-panel card">
+    <div>
+      <div class="panel-title">Ставка</div>
+      <div class="chips" id="chips">
+        <button class="bet-chip active" type="button" data-bet="5"><span class="bc-val">5</span><span class="bc-lbl">🪙 смартиков</span></button>
+        <button class="bet-chip" type="button" data-bet="10"><span class="bc-val">10</span><span class="bc-lbl">🪙 смартиков</span></button>
+        <button class="bet-chip" type="button" data-bet="25"><span class="bc-val">25</span><span class="bc-lbl">🪙 смартиков</span></button>
+      </div>
+    </div>
+    <div>
+      <button class="btn btn-green spin-big" id="spinBtn" type="button">🎡 КРУТИТЬ РУЛЕТКУ</button>
+      <div class="rou-hint" id="rouHint" style="margin-top:8px">Нажми кнопку или ПРОБЕЛ</div>
+    </div>
+    <div>
+      <div class="panel-title">Призы на колесе</div>
+      <div class="paytable">
+        <div class="pt-row"><span class="pt-pct">50%</span><span class="pt-emoji">🍬</span><span class="pt-name">Конфетка Барбарис<small>Кисло-сладкая карамель</small></span></div>
+        <div class="pt-row"><span class="pt-pct">35%</span><span class="pt-emoji">🍫</span><span class="pt-name">Мини-батончик<small>Snickers / Mars</small></span></div>
+        <div class="pt-row"><span class="pt-pct">10%</span><span class="pt-emoji">🪙</span><span class="pt-name">Возврат 5 смартиков<small>на баланс</small></span></div>
+        <div class="pt-row jackpot"><span class="pt-pct">5%</span><span class="pt-emoji">👑</span><span class="pt-name">ДЖЕКПОТ 25 смартиков!<small>на баланс</small></span></div>
+      </div>
+    </div>
+    <div class="rou-note"><b>20 секторов:</b> 10 🍬 • 7 🍫 • 2 🪙 • 1 👑. Шансы одинаковы для ставок 5, 10 и 25.</div>
+  </aside>
+
+  <section class="rou-stage">
+    <div class="rou-head">
+      <div class="rou-title">КИБЕР-<span>РУЛЕТКА</span></div>
+      <span class="chip chip-purple">СМАРТ-ДРОП 2026</span>
+    </div>
+
+    <div class="wheel-area">
+      <div class="pointer"></div>
+      <div class="wheel-rim" id="wheelRim">
+        <div class="wheel" id="wheel">
+          <div class="wheel-lines"></div>
+          <div class="wheel-gloss"></div>
+        </div>
+        <div class="wheel-hub">🎡</div>
+      </div>
+    </div>
+
+    <div class="rou-result">
+      <div class="rou-idle" id="rouIdle">Крути колесо — приз будет всегда!</div>
+      <div class="rou-win hidden" id="rouWin">
+        <div class="rw-top"><span class="rw-badge" id="rwBadge">ВЫИГРЫШ</span><span class="rw-bet" id="rwBet"></span></div>
+        <div class="rw-main"><span class="rw-emoji" id="rwEmoji">🎁</span><span class="rw-title" id="rwTitle"></span></div>
+        <div class="rw-sub" id="rwSub"></div>
+        <div class="rw-fallback hidden" id="rwFallback"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="/static/js/common.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  let selectedBet = 5;
+  let spinning = false;
+  let currentRot = 0;
+  let spinSeq = 0;
+
+  const $ = function (id) { return document.getElementById(id); };
+  const wheel = $('wheel');
+  const wheelRim = $('wheelRim');
+  const spinBtn = $('spinBtn');
+  const hint = $('rouHint');
+  const idle = $('rouIdle');
+  const win = $('rouWin');
+
+  /* 20 секторов по 18°: 10 барбарис, 7 мини-батончик, 2 возврат, 1 джекпот */
+  const SEGMENTS = [
+    'mini_bar', 'barbaris', 'barbaris', 'cashback', 'barbaris',
+    'mini_bar', 'barbaris', 'barbaris', 'jackpot', 'mini_bar',
+    'barbaris', 'barbaris', 'mini_bar', 'barbaris', 'cashback',
+    'mini_bar', 'barbaris', 'barbaris', 'mini_bar', 'barbaris'
+  ];
+  const SEG_EMOJI = { barbaris: '🍬', mini_bar: '🍫', cashback: '🪙', jackpot: '👑' };
+  const SEG_COLORS = {
+    barbaris: ['#FBBF24', '#F59E0B'],
+    mini_bar: ['#FB923C', '#EA580C'],
+    cashback: ['#38BDF8', '#0EA5E9'],
+    jackpot: ['#A855F7', '#7C3AED']
+  };
+  const SEG_DEG = 360 / SEGMENTS.length;
+
+  function buildWheel() {
+    const stops = [];
+    const counts = {};
+    SEGMENTS.forEach(function (key, i) {
+      counts[key] = (counts[key] || 0);
+      const col = SEG_COLORS[key][counts[key] % 2];
+      counts[key]++;
+      stops.push(col + ' ' + (i * SEG_DEG).toFixed(2) + 'deg ' + ((i + 1) * SEG_DEG).toFixed(2) + 'deg');
+      const lab = document.createElement('div');
+      lab.className = 'seg-label';
+      lab.style.setProperty('--a', (i * SEG_DEG + SEG_DEG / 2).toFixed(2) + 'deg');
+      lab.textContent = SEG_EMOJI[key];
+      wheel.appendChild(lab);
+    });
+    wheel.style.background = 'conic-gradient(from 0deg, ' + stops.join(', ') + ')';
+
+    // Лампочки по ободу
+    for (let i = 0; i < 20; i++) {
+      const dot = document.createElement('div');
+      dot.className = 'rim-dot';
+      dot.style.transform = 'rotate(' + (i * 18 + 9) + 'deg) translateY(calc(var(--size) * -0.5 + 0px))';
+      if (i % 2) dot.style.background = '#38BDF8';
+      if (i === 8) dot.style.background = '#F472B6';
+      wheelRim.appendChild(dot);
+    }
+  }
+
+  function renderChips() {
+    Array.prototype.forEach.call(document.querySelectorAll('.bet-chip'), function (c) {
+      c.classList.toggle('active', Number(c.getAttribute('data-bet')) === selectedBet);
+    });
+  }
+
+  function updateSpinBtn() {
+    const p = SD.player();
+    if (spinning) {
+      spinBtn.disabled = true;
+      spinBtn.textContent = '🎡 КРУТИМ…';
+      hint.textContent = 'Колесо вращается…';
+      hint.classList.remove('warn');
+      return;
+    }
+    if (!p) {
+      spinBtn.disabled = true;
+      spinBtn.textContent = 'ВВЕДИ PIN ДЛЯ ИГРЫ';
+      hint.textContent = 'PIN выдаёт кассир в Классе №6';
+      hint.classList.add('warn');
+      return;
+    }
+    if (p.balance < selectedBet) {
+      spinBtn.disabled = true;
+      spinBtn.textContent = 'НЕ ХВАТАЕТ ' + (selectedBet - p.balance) + ' 🪙';
+      hint.textContent = 'Пополни баланс у кассира в Классе №6 — или выбери ставку поменьше';
+      hint.classList.add('warn');
+      return;
+    }
+    spinBtn.disabled = false;
+    spinBtn.textContent = '🎡 КРУТИТЬ ЗА ' + selectedBet + ' 🪙';
+    hint.textContent = 'Нажми кнопку или ПРОБЕЛ';
+    hint.classList.remove('warn');
+  }
+
+  function resetResult() {
+    win.classList.add('hidden');
+    idle.classList.remove('hidden');
+  }
+
+  function showResult(res) {
+    idle.classList.add('hidden');
+    win.classList.remove('hidden', 'candy', 'coins', 'jackpot');
+    win.classList.add(res.stock_key ? 'candy' : 'coins');
+    if (res.is_jackpot) win.classList.add('jackpot');
+    $('rwBadge').textContent = res.is_jackpot ? 'ДЖЕКПОТ!' : (res.stock_key ? 'ПРИЗ В РЮКЗАК' : 'НА БАЛАНС');
+    $('rwBet').textContent = 'СТАВКА ' + res.bet + ' 🪙';
+    $('rwEmoji').textContent = res.emoji || '🎁';
+    $('rwTitle').textContent = res.title || '';
+    $('rwSub').textContent = res.subtitle || '';
+    const fb = $('rwFallback');
+    if (res.fallback) {
+      fb.classList.remove('hidden');
+      if (res.fallback.type === 'downgrade') {
+        fb.textContent = '⚠️ «' + res.fallback.from_name + '» закончился — заменили на Конфетку Барбарис';
+      } else {
+        fb.textContent = '⚠️ «' + res.fallback.from_name + '» закончился — начислили +' + res.fallback.coins + ' смартиков (50% ставки)';
+      }
+    } else {
+      fb.classList.add('hidden');
+      fb.textContent = '';
+    }
+    win.style.animation = 'none';
+    void win.offsetWidth;
+    win.style.animation = '';
+  }
+
+  async function spin() {
+    if (spinning || !SD.isLoggedIn() || SD.modalOpen()) return;
+    const p = SD.player();
+    if (!p) return;
+    if (p.balance < selectedBet) {
+      SD.toast('Недостаточно смартиков — пополни у кассира в Классе №6', 'err');
+      return;
+    }
+    spinning = true;
+    const seq = ++spinSeq;
+    updateSpinBtn();
+
+    let data;
+    try {
+      data = await SD.play({ game: 'roulette', bet: selectedBet });
+    } catch (e) {
+      spinning = false;
+      updateSpinBtn();
+      SD.toast(e.message || 'Не удалось крутить рулетку', 'err');
+      return;
+    }
+    if (seq !== spinSeq) return;
+    const res = data.result;
+    resetResult();
+
+    // Доворачиваем колесо так, чтобы центр выигрышного сектора встал под указатель (сверху)
+    const seg = typeof res.segment === 'number' ? res.segment : 0;
+    const targetMod = (360 - (seg * SEG_DEG + SEG_DEG / 2)) % 360;
+    const curMod = ((currentRot % 360) + 360) % 360;
+    const delta = (targetMod - curMod + 360) % 360;
+    currentRot += 360 * 6 + delta;
+    wheel.style.transform = 'rotate(' + currentRot + 'deg)';
+
+    setTimeout(function () {
+      if (seq !== spinSeq) return;
+      spinning = false;
+      showResult(res);
+      updateSpinBtn();
+      if (res.is_jackpot) SD.toast('👑 ' + res.full + ' — забери свой баланс!', 'ok', 4200);
+      else if (res.stock_key) SD.toast('🎁 ' + res.title + ' — приз уже в рюкзаке!', 'ok');
+      else SD.toast('🪙 +' + res.coins + ' смартиков на баланс!', 'ok');
+    }, 4700);
+  }
+
+  $('chips').addEventListener('click', function (ev) {
+    const btn = ev.target.closest('.bet-chip');
+    if (!btn || spinning) return;
+    selectedBet = Number(btn.getAttribute('data-bet'));
+    renderChips();
+    updateSpinBtn();
+  });
+
+  spinBtn.addEventListener('click', function () { spin(); spinBtn.blur(); });
+
+  document.addEventListener('keydown', function (ev) {
+    if (ev.code !== 'Space' && ev.key !== 'Enter') return;
+    if (!SD.isLoggedIn() || SD.modalOpen() || spinning) return;
+    const tag = (ev.target && ev.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    ev.preventDefault();
+    spin();
+  });
+
+  buildWheel();
+
+  SD.init({
+    topbarHost: 'topbar',
+    gameTitle: 'КИБЕР-РУЛЕТКА',
+    onPlayer: function () { updateSpinBtn(); },
+    onLogout: function () {
+      spinning = false;
+      spinSeq++;
+      resetResult();
+      updateSpinBtn();
+    }
+  });
+
+  renderChips();
+  updateSpinBtn();
+})();
+</script>
+</body>
+</html>

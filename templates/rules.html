@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#070B14">
+  <link rel="icon" href="data:,">
+  <title>Правила и призы — СМАРТ-ДРОП 2026 × KISELGRAM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <style>
+    body { font-family: 'Inter', 'Rubik', 'Segoe UI', system-ui, Arial, sans-serif; }
+    .r-wrap { max-width: 1080px; margin: 0 auto; padding: 20px 14px 56px; display: flex; flex-direction: column; gap: 16px; }
+    /* Шапка */
+    .r-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .r-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .r-logo { width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; font-size: 24px; flex: 0 0 auto; background: linear-gradient(140deg, #38BDF8, #A855F7); border: 1.5px solid rgba(255,255,255,.32); }
+    .r-title { font-size: clamp(19px, 3.2vw, 28px); font-weight: 900; letter-spacing: -.01em; line-height: 1.08; }
+    .r-title span { color: var(--cyan); }
+    .r-sub { font-size: 12px; font-weight: 800; letter-spacing: .07em; color: var(--muted); text-transform: uppercase; margin-top: 3px; }
+    .r-nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    /* Хиро */
+    .r-hero {
+      display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px;
+      padding: 20px; border-radius: 24px; border: 1.5px solid rgba(251, 191, 36, .4);
+      background: radial-gradient(520px 220px at 0% 0%, rgba(251, 191, 36, .18), transparent 70%), linear-gradient(180deg, #16203A, #0F172A);
+    }
+    .r-kicker { display: inline-flex; padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(56, 189, 248, .5); background: rgba(56, 189, 248, .12); color: #BAE6FD; font-size: 11px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
+    .r-h1 { font-size: clamp(24px, 4.4vw, 40px); font-weight: 900; letter-spacing: -.02em; line-height: 1.04; margin-top: 10px; }
+    .r-h1 b { color: var(--gold); }
+    .r-lead { font-size: 14px; font-weight: 600; color: var(--muted); line-height: 1.5; margin-top: 8px; max-width: 560px; }
+    .r-price { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 14px 16px; border-radius: 18px; border: 1.5px solid rgba(251, 191, 36, .4); background: rgba(251, 191, 36, .08); }
+    .r-price-num { font-size: clamp(40px, 8vw, 68px); font-weight: 900; line-height: .95; color: var(--gold); }
+    .r-price-txt { font-size: 15px; font-weight: 800; line-height: 1.3; }
+    .r-facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .r-fact { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.04); font-size: 12px; font-weight: 800; color: var(--text); }
+    .r-fact small { font-size: 10px; font-weight: 800; color: var(--muted); letter-spacing: .07em; text-transform: uppercase; }
+    /* Секции */
+    .r-sec { padding: 18px; border-radius: 24px; background: linear-gradient(180deg, #131C31, #0F172A); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
+    .r-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .r-h2 { font-size: 19px; font-weight: 900; letter-spacing: -.005em; display: flex; align-items: center; gap: 8px; }
+    .r-note { font-size: 12.5px; font-weight: 600; color: var(--muted); line-height: 1.5; }
+    .r-note b { color: var(--text); }
+    /* Шаги */
+    .r-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+    .r-step { display: flex; gap: 11px; padding: 12px; border-radius: 16px; border: 1px solid var(--line-soft); background: rgba(255,255,255,.03); }
+    .r-step-n { width: 32px; height: 32px; border-radius: 11px; display: grid; place-items: center; flex: 0 0 auto; font-size: 15px; font-weight: 900; color: #06101E; background: linear-gradient(180deg, #7DD3FC, #38BDF8); }
+    .r-step b { display: block; font-size: 14px; font-weight: 900; line-height: 1.25; margin-bottom: 3px; }
+    .r-step p { font-size: 12.5px; font-weight: 600; color: var(--muted); line-height: 1.45; }
+    .r-step p b { display: inline; font-size: inherit; color: var(--text); margin: 0; }
+    /* Сетка карточек призов */
+    .r-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+    .r-card { display: flex; flex-direction: column; gap: 9px; padding: 14px; border-radius: 18px; border: 1.5px solid var(--line); background: rgba(255, 255, 255, .03); }
+    .r-card.bronze { border-color: rgba(251, 146, 60, .45); background: linear-gradient(180deg, rgba(251, 146, 60, .09), rgba(255,255,255,.02)); }
+    .r-card.silver { border-color: rgba(203, 213, 225, .4); background: linear-gradient(180deg, rgba(203, 213, 225, .1), rgba(255,255,255,.02)); }
+    .r-card.gold { border-color: rgba(251, 191, 36, .55); background: linear-gradient(180deg, rgba(251, 191, 36, .13), rgba(255,255,255,.02)); }
+    .r-card.rare { border-color: rgba(34, 197, 94, .45); background: linear-gradient(180deg, rgba(34, 197, 94, .09), rgba(255,255,255,.02)); }
+    .r-card.epic { border-color: rgba(168, 85, 247, .5); background: linear-gradient(180deg, rgba(168, 85, 247, .11), rgba(255,255,255,.02)); }
+    .r-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .r-card-title { font-size: 16px; font-weight: 900; line-height: 1.15; }
+    .r-card-title small { display: block; font-size: 10.5px; font-weight: 800; letter-spacing: .09em; color: var(--muted); text-transform: uppercase; margin-top: 2px; }
+    .r-bet { padding: 6px 11px; border-radius: 999px; border: 1.5px solid rgba(251, 191, 36, .5); background: rgba(251, 191, 36, .14); color: #FDE68A; font-size: 13px; font-weight: 900; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .r-rows { display: flex; flex-direction: column; gap: 6px; }
+    .r-row { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 9px; align-items: center; padding: 8px 10px; border-radius: 12px; background: rgba(0, 0, 0, .2); border: 1px solid var(--line-soft); }
+    .r-row.jack { border-color: rgba(251, 191, 36, .45); background: rgba(251, 191, 36, .09); }
+    .r-pct { display: grid; place-items: center; height: 30px; border-radius: 9px; background: rgba(56, 189, 248, .14); border: 1px solid rgba(56, 189, 248, .35); color: #BAE6FD; font-size: 13px; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .r-row.jack .r-pct { background: rgba(251, 191, 36, .16); border-color: rgba(251, 191, 36, .5); color: #FDE68A; }
+    .r-prize { font-size: 13px; font-weight: 800; line-height: 1.3; }
+    .r-prize small { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 1px; }
+    /* Склад */
+    .r-stock { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 9px; }
+    .r-sitem { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line-soft); background: rgba(255, 255, 255, .035); }
+    .r-semoji { font-size: 26px; line-height: 1; flex: 0 0 auto; }
+    .r-sinfo { flex: 1; min-width: 0; }
+    .r-sname { font-size: 13.5px; font-weight: 900; line-height: 1.2; }
+    .r-sdesc { font-size: 11px; font-weight: 600; color: var(--muted); line-height: 1.35; margin-top: 2px; }
+    .r-sqty { font-size: 20px; font-weight: 900; color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .r-sqty small { font-size: 10px; color: var(--muted); font-weight: 800; margin-left: 2px; }
+    /* Важное */
+    .r-rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 9px; }
+    .r-rule { display: flex; gap: 9px; padding: 11px 12px; border-radius: 14px; border: 1px solid var(--line-soft); background: rgba(255, 255, 255, .03); font-size: 12.5px; font-weight: 600; color: var(--muted); line-height: 1.45; }
+    .r-rule b { color: var(--text); }
+    .r-rule i { font-style: normal; flex: 0 0 auto; }
+    .r-footer { text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.7; padding-top: 4px; }
+    .r-footer a { color: #7DD3FC; text-decoration: none; font-weight: 800; }
+    .r-footer a:hover { text-decoration: underline; }
+    .r-chips { display: flex; gap: 7px; flex-wrap: wrap; }
+    @media (max-width: 720px) {
+      .r-hero { grid-template-columns: 1fr; padding: 16px; }
+      .r-sec { padding: 14px; border-radius: 20px; }
+      .r-wrap { padding: 14px 12px 44px; gap: 12px; }
+      .r-nav .btn { padding: 9px 12px; font-size: 12.5px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="r-wrap">
+    <header class="r-head">
+      <div class="r-brand">
+        <div class="r-logo">⚡</div>
+        <div>
+          <div class="r-title">СМАРТ-ДРОП 2026 <span>× KISELGRAM</span></div>
+          <div class="r-sub">Правила и призы • {{ claim_point }} • {{ event_date }} • {{ event_time }}</div>
+        </div>
+      </div>
+      <nav class="r-nav">
+        <a class="btn btn-sm btn-primary" href="/m">📱 Играть с телефона</a>
+        <a class="btn btn-sm" href="/stats" target="_blank" rel="noopener">📺 Экран /stats</a>
+        <a class="btn btn-sm" href="/">🎰 Слоты</a>
+      </nav>
+    </header>
+
+    <!-- ХИРО -->
+    <section class="r-hero">
+      <div>
+        <span class="r-kicker">Школьная благотворительная ярмарка</span>
+        <h1 class="r-h1">Играй. Выигрывай конфеты.<br><b>Забирай призы в {{ claim_point }}!</b></h1>
+        <p class="r-lead">СМАРТ-ДРОП 2026 — это школьная ярмарка с кибер-слотами, Brawl Хватайкой и рулеткой. Покупаешь смартики в кассе, делаешь ставки на автоматах или с телефона — и выигрываешь настоящие конфеты и смартики на баланс.</p>
+        <div class="r-facts">
+          <div class="r-fact">📅 <span>{{ event_date }}</span></div>
+          <div class="r-fact">🕒 <span>{{ event_time }}</span></div>
+          <div class="r-fact">📍 <span>{{ claim_point }} (Gaming Class)</span></div>
+          <div class="r-fact">🌐 <span>{{ site }}</span></div>
+        </div>
+      </div>
+      <div class="r-price">
+        <div class="r-price-num">1 🪙</div>
+        <div class="r-price-txt">1 смартик = <b style="color:var(--gold)">10 ₽</b><br><span style="font-size:12.5px;color:var(--muted);font-weight:700">Депозит в кассе — кратно 5 смартикам. Все ставки и выигрыши — в смартиках, кратных 5.</span></div>
+      </div>
+    </section>
+
+    <!-- КАК ЭТО РАБОТАЕТ -->
+    <section class="r-sec">
+      <div class="r-sec-head">
+        <h2 class="r-h2">🚀 Как это работает</h2>
+        <span class="chip chip-cyan">4 шага</span>
+      </div>
+      <div class="r-steps">
+        <div class="r-step"><div class="r-step-n">1</div><div><b>Получи PIN в кассе</b><p>Подойди в <b>{{ claim_point }}</b>, назови имя и внеси депозит (кратно 5 смартикам). Кассир выдаст <b>4-значный PIN</b>.</p></div></div>
+        <div class="r-step"><div class="r-step-n">2</div><div><b>Выбери игру и ставку</b><p>Слоты (10 / 15 / 25 / 50 🪙), Brawl Хватайка (15 / 25 🪙) или Рулетка (5 / 10 / 25 🪙). Играй на сенсорном экране или на телефоне: <b>{{ site }}/m</b>.</p></div></div>
+        <div class="r-step"><div class="r-step-n">3</div><div><b>Испытай удачу</b><p>Ставка списывается, приз определяется случайно по таблице ниже. <b>Конфеты и пакеты</b> падают в «Рюкзак призов», <b>смартики</b> — на баланс.</p></div></div>
+        <div class="r-step"><div class="r-step-n">4</div><div><b>Забери призы</b><p>Физические призы выдаёт кассир в <b>{{ claim_point }}</b> по твоему PIN. Смартики остаются на балансе — можно играть дальше.</p></div></div>
+      </div>
+    </section>
+
+    <!-- СЛОТЫ -->
+    <section class="r-sec">
+      <div class="r-sec-head">
+        <h2 class="r-h2">🎰 Кибер-слоты</h2>
+        <span class="chip chip-gold">Шанс = 100% на каждой ставке</span>
+      </div>
+      <p class="r-note">Три символа в ряд. Чем выше ставка — тем ценнее призы: от конфеты Барбарис до <b>Золотого пакета</b> и <b>мега-джекпота 50 смартиков</b>.</p>
+      <div class="r-grid">
+        <div class="r-card">
+          <div class="r-card-head"><div class="r-card-title">🍬 База<small>Слоты • 3 барабана</small></div><span class="r-bet">Ставка 10 🪙</span></div>
+          <div class="r-rows">
+            <div class="r-row"><span class="r-pct">50%</span><span class="r-prize">🍬 Конфетка Барбарис<small>Кисло-сладкая карамель</small></span></div>
+            <div class="r-row"><span class="r-pct">35%</span><span class="r-prize">🍫 Мини-батончик<small>Snickers / Mars</small></span></div>
+            <div class="r-row"><span class="r-pct">10%</span><span class="r-prize">🪙 Возврат 5 смартиков<small>на баланс</small></span></div>
+            <div class="r-row jack"><span class="r-pct">5%</span><span class="r-prize">👑 ДЖЕКПОТ 10 смартиков<small>на баланс</small></span></div>
+          </div>
+        </div>
+        <div class="r-card bronze">
+          <div class="r-card-head"><div class="r-card-title">🥉 Бронза<small>Слоты • 3 барабана</small></div><span class="r-bet">Ставка 15 🪙</span></div>
+          <div class="r-rows">
+            <div class="r-row"><span class="r-pct">50%</span><span class="r-prize">🍫 Мини-батончик<small>Snickers / Mars</small></span></div>
+            <div class="r-row"><span class="r-pct">35%</span><span class="r-prize">🥉 Бронзовый пакет<small>5 Барбарис + Twix mini</small></span></div>
+            <div class="r-row"><span class="r-pct">10%</span><span class="r-prize">🪙 Возврат 5 смартиков<small>на баланс</small></span></div>
+            <div class="r-row jack"><span class="r-pct">5%</span><span class="r-prize">👑 ДЖЕКПОТ 15 смартиков<small>на баланс</small></span></div>
+          </div>
+        </div>
+        <div class="r-card silver">
+          <div class="r-card-head"><div class="r-card-title">🥈 Серебро<small>Слоты • 3 барабана</small></div><span class="r-bet">Ставка 25 🪙</span></div>
+          <div class="r-rows">
+            <div class="r-row"><span class="r-pct">50%</span><span class="r-prize">🥉 Бронзовый пакет<small>5 Барбарис + Twix mini</small></span></div>
+            <div class="r-row"><span class="r-pct">35%</span><span class="r-prize">🥈 Серебряный пакет<small>4 Барбарис + Bounty mini</small></span></div>
+            <div class="r-row"><span class="r-pct">10%</span><span class="r-prize">🪙 Возврат 10 смартиков<small>на баланс</small></span></div>
+            <div class="r-row jack"><span class="r-pct">5%</span><span class="r-prize">🔥 ДЖЕКПОТ 25 смартиков<small>на баланс</small></span></div>
+          </div>
+        </div>
+        <div class="r-card gold">
+          <div class="r-card-head"><div class="r-card-title">🥇 Золото<small>Слоты • 3 барабана</small></div><span class="r-bet">Ставка 50 🪙</span></div>
+          <div class="r-rows">
+            <div class="r-row"><span class="r-pct">50%</span><span class="r-prize">🥈 Серебряный пакет<small>4 Барбарис + Bounty mini</small></span></div>
+            <div class="r-row jack"><span class="r-pct">30%</span><span class="r-prize">🥇 ЗОЛОТОЙ ПАКЕТ<small>4 Барбарис + Twix + Bounty</small></span></div>
+            <div class="r-row"><span class="r-pct">15%</span><span class="r-prize">🪙 Кэшбэк 20 смартиков<small>на баланс</small></span></div>
+            <div class="r-row jack"><span class="r-pct">5%</span><span class="r-prize">👑 МЕГА-ДЖЕКПОТ 50 смартиков<small>на баланс</small></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BRAWL ХВАТАЙКА -->
+    <section class="r-sec">
+      <div class="r-sec-head">
+        <h2 class="r-h2">🕹 Brawl Хватайка</h2>
+        <span class="chip chip-purple">4 стадии • капсула с призом</span>
+      </div>
+      <p class="r-note">Виртуальный автомат с клешнёй: <b>15 секунд</b> двигай клешню к капсуле (◀ ▶ или стрелки), нажми «ХВАТАЙ!», открой капсулу и забери приз. Чем выше ставка — тем выше редкость возможного приза.</p>
+      <div class="r-grid">
+        <div class="r-card rare">
+          <div class="r-card-head"><div class="r-card-title">Brawl Drop<small>Хватайка • 4 редкости</small></div><span class="r-bet">Ставка 15 🪙</span></div>
+          <div class="r-rows">
+            <div class="r-row"><span class="r-pct">50%</span><span class="r-prize">🟩 РЕДКИЙ — Конфетка Барбарис<small>Кисло-сладкая карамель</small></span></div>
+            <div class="r-row"><span class="r-pct">35%</span><span class="r-prize">🟦 СВЕРХРЕДКИЙ — Мини-батончик<small>Snickers / Mars</small></span></div>
+            <div class="r-row"><span class="r-pct">10%</span><span class="r-prize">🟪 ЭПИЧЕСКИЙ — Бронзовый пакет<small>5 Барбарис + Twix mini</small></span></div>
+            <div class="r-row jack"><span class="r-pct">5%</span><span class="r-prize">🟨 ЛЕГЕНДАРНЫЙ — +15 смартиков<small>на баланс</small></span></div>
+          </div>
+        </div>
+        <div class="r-card epic">
+          <div class="r-card-head"><div class="r-card-title">Mega Box Claw<small>Хватайка • 4 редкости</small></div><span class="r-bet">Ставка 25 🪙</span></div>
+          <div class="r-rows">
+            <div class="r-row"><span class="r-pct">50%</span><span class="r-prize">🟪 ЭПИЧЕСКИЙ — Мини-батончик<small>Snickers / Mars</small></span></div>
+            <div class="r-row"><span class="r-pct">35%</span><span class="r-prize">🟥 МИФИЧЕСКИЙ — Бронзовый пакет<small>5 Барбарис + Twix mini</small></span></div>
+            <div class="r-row"><span class="r-pct">10%</span><span class="r-prize">🟨 ЛЕГЕНДАРНЫЙ — Серебряный пакет<small>4 Барбарис + Bounty mini</small></span></div>
+            <div class="r-row jack"><span class="r-pct">5%</span><span class="r-prize">🌈 ГИПЕРЗАРЯД — +25 смартиков<small>на баланс</small></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- РУЛЕТКА -->
+    <section class="r-sec">
+      <div class="r-sec-head">
+        <h2 class="r-h2">🎡 Кибер-рулетка</h2>
+        <span class="chip chip-cyan">Ставки 5 / 10 / 25 🪙</span>
+      </div>
+      <p class="r-note">Колесо из 20 секторов: 10 — Барбарис, 7 — Мини-батончик, 2 — возврат смартиков, 1 — джекпот. Приз одинаковый для любой из трёх ставок, меняется только цена вращения.</p>
+      <div class="r-card" style="border-color: rgba(56, 189, 248, .4)">
+        <div class="r-card-head">
+          <div class="r-card-title">Кибер-рулетка<small>20 секторов • 18° каждый</small></div>
+          <div class="r-chips"><span class="r-bet">5 🪙</span><span class="r-bet">10 🪙</span><span class="r-bet">25 🪙</span></div>
+        </div>
+        <div class="r-rows">
+          <div class="r-row"><span class="r-pct">50%</span><span class="r-prize">🍬 Конфетка Барбарис<small>10 секторов • Кисло-сладкая карамель</small></span></div>
+          <div class="r-row"><span class="r-pct">35%</span><span class="r-prize">🍫 Мини-батончик<small>7 секторов • Snickers / Mars</small></span></div>
+          <div class="r-row"><span class="r-pct">10%</span><span class="r-prize">🪙 Возврат 5 смартиков<small>2 сектора • на баланс</small></span></div>
+          <div class="r-row jack"><span class="r-pct">5%</span><span class="r-prize">👑 ДЖЕКПОТ 25 смартиков<small>1 сектор • на баланс</small></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- СКЛАД КОНФЕТ -->
+    <section class="r-sec">
+      <div class="r-sec-head">
+        <h2 class="r-h2">🍬 Склад призов</h2>
+        <span class="chip chip-gold">58 призов на старте</span>
+      </div>
+      <p class="r-note">Точные остатки на начало ярмарки. Каждый выигранный физический приз списывается со склада — <b>количество ограничено</b>!</p>
+      <div class="r-stock">
+        <div class="r-sitem"><div class="r-semoji">🍬</div><div class="r-sinfo"><div class="r-sname">Конфетка Барбарис</div><div class="r-sdesc">Карамель Барбарис</div></div><div class="r-sqty">31<small>шт</small></div></div>
+        <div class="r-sitem"><div class="r-semoji">🍫</div><div class="r-sinfo"><div class="r-sname">Мини-батончик</div><div class="r-sdesc">7 Snickers + 7 Mars</div></div><div class="r-sqty">14<small>шт</small></div></div>
+        <div class="r-sitem"><div class="r-semoji">🥉</div><div class="r-sinfo"><div class="r-sname">Бронзовый пакет</div><div class="r-sdesc">5 Барбарис + Twix mini</div></div><div class="r-sqty">8<small>шт</small></div></div>
+        <div class="r-sitem"><div class="r-semoji">🥈</div><div class="r-sinfo"><div class="r-sname">Серебряный пакет</div><div class="r-sdesc">4 Барбарис + Bounty mini</div></div><div class="r-sqty">4<small>шт</small></div></div>
+        <div class="r-sitem" style="border-color: rgba(251,191,36,.5); background: rgba(251,191,36,.08)"><div class="r-semoji">🥇</div><div class="r-sinfo"><div class="r-sname" style="color:#FDE68A">Золотой пакет</div><div class="r-sdesc">4 Барбарис + Twix + Bounty</div></div><div class="r-sqty">1<small>шт</small></div></div>
+      </div>
+    </section>
+
+    <!-- ЕСЛИ ПРИЗ ЗАКОНЧИЛСЯ -->
+    <section class="r-sec">
+      <div class="r-sec-head">
+        <h2 class="r-h2">🔄 Если приз закончился на складе</h2>
+        <span class="chip chip-red">Честная замена</span>
+      </div>
+      <div class="r-rules">
+        <div class="r-rule"><i>1️⃣</i><span>Если выпавший приз закончился, автомат автоматически заменяет его на <b>Конфетку Барбарис</b> — при условии, что Барбарис ещё есть на складе.</span></div>
+        <div class="r-rule"><i>2️⃣</i><span>Если на складе не осталось и Барбариса, вместо приза начисляется <b>компенсация смартиками: 50% от ставки</b>, округлённые до кратного 5 (минимум 5 смартиков).</span></div>
+        <div class="r-rule"><i>3️⃣</i><span>Пример: ставка 15 🪙 → компенсация <b>10 🪙</b> (50% = 7,5 → округляем до 10). Ставка 10 🪙 → <b>5 🪙</b>. Ставка 25 🪙 → <b>15 🪙</b>.</span></div>
+        <div class="r-rule"><i>4️⃣</i><span>Замена и компенсация <b>не считаются джекпотом</b>. На экране и в рюкзаке приз помечается как «замена» или «компенсация».</span></div>
+      </div>
+    </section>
+
+    <!-- ПРАВИЛА -->
+    <section class="r-sec">
+      <div class="r-sec-head">
+        <h2 class="r-h2">📜 Важные правила</h2>
+        <span class="chip">Fair play</span>
+      </div>
+      <div class="r-rules">
+        <div class="r-rule"><i>🎟</i><span><b>PIN — твой билет.</b> Не передавай PIN другим: все ставки и призы списываются на него. Если потерял PIN — подойди к кассе.</span></div>
+        <div class="r-rule"><i>💰</i><span><b>Смартики — внутренняя валюта ярмарки.</b> 1 смартик = 10 ₽. На рубли обратно не обмениваются; играй на них или забирай физические призы.</span></div>
+        <div class="r-rule"><i>🎁</i><span><b>Призы — только в {{ claim_point }}.</b> Конфеты и пакеты хранятся в «Рюкзаке призов» до выдачи кассиром. Смартики зачисляются на баланс сразу.</span></div>
+        <div class="r-rule"><i>⚖️</i><span><b>Решение организаторов — окончательное.</b> Ярмарка благотворительная, все выигрыши выдаются при наличии приза на складе.</span></div>
+        <div class="r-rule"><i>📱</i><span><b>Играй с телефона:</b> открой <b>{{ site }}/m</b>, введи PIN — и играй в слоты и Brawl Хватайку. Тот же баланс и тот же рюкзак.</span></div>
+        <div class="r-rule"><i>⏰</i><span><b>Время ярмарки:</b> {{ event_date }}, {{ event_time }}. Призы можно забрать в {{ claim_point }} в эти часы.</span></div>
+      </div>
+    </section>
+
+    <footer class="r-footer">
+      СМАРТ-ДРОП 2026 × KISELGRAM • {{ event_date }} • {{ event_time }} • {{ claim_point }}<br>
+      <a href="/">Слоты</a> • <a href="/claw">Brawl Хватайка</a> • <a href="/roulette">Рулетка</a> • <a href="/m">Телефон</a> • <a href="/stats">Экран статистики</a><br>
+      {{ site }} • основной проект <a href="https://{{ main_site }}" target="_blank" rel="noopener">{{ main_site }}</a>
+    </footer>
+  </div>
+</body>
+</html>

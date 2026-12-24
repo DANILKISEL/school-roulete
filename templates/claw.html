@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<link rel="icon" href="data:,">
+<title>BRAWL ХВАТАЙКА • СМАРТ-ДРОП 2026</title>
+<link rel="stylesheet" href="/static/css/base.css">
+<link rel="stylesheet" href="/static/css/claw.css">
+</head>
+<body class="claw-page">
+<div id="topbar"></div>
+
+<main class="claw-stage" id="clawStage">
+  <!-- Фон кабинки: эмблема-клешня и звёзды -->
+  <svg class="wall-emblem" viewBox="0 0 200 200" aria-hidden="true">
+    <circle cx="100" cy="100" r="86" fill="none" stroke="#1E3A8A" stroke-width="10"/>
+    <path d="M62 56 C62 100 78 132 100 150 C122 132 138 100 138 56" fill="none" stroke="#1E3A8A" stroke-width="12" stroke-linecap="round"/>
+    <path d="M100 44 L100 132" stroke="#1E3A8A" stroke-width="12" stroke-linecap="round"/>
+    <path d="M72 70 L84 94 M128 70 L116 94" stroke="#1E3A8A" stroke-width="10" stroke-linecap="round"/>
+  </svg>
+  <span class="wall-spark w1">✦</span>
+  <span class="wall-spark w2">✦</span>
+  <span class="wall-spark w3">✦</span>
+  <span class="wall-spark w4">✦</span>
+
+  <!-- Рельса и клешня -->
+  <div class="rail"></div>
+  <div class="claw-carriage" id="clawCarriage">
+    <div class="carriage-inner">
+      <div class="carriage-block"></div>
+      <div class="claw-arm" id="clawArm">
+        <div class="rod" id="clawRod"></div>
+        <div class="claw-head open" id="clawHead">
+          <div class="prong pl"></div>
+          <div class="prong pm"></div>
+          <div class="prong pr"></div>
+          <div class="hub"></div>
+          <div class="claw-capsule capsule" id="clawCapsule">
+            <i class="mk mk-star mk-light" style="left:28%;top:14%;width:40%;height:38%"></i>
+            <i class="mk mk-dot mk-light" style="left:28%;top:64%;width:14%;height:14%"></i>
+            <i class="mk mk-dot mk-light" style="left:58%;top:70%;width:11%;height:11%"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Горка капсул -->
+  <div class="pile" id="pile"></div>
+
+  <!-- HUD -->
+  <div class="hud-top" id="hud">
+    <div class="hud-tip" id="hudTip">Двигай клешню ◀ ▶ и жми зелёную кнопку!</div>
+    <div class="countdown"><div class="countdown-bar" id="cdBar"></div></div>
+  </div>
+  <div class="move-btns" id="moveBtns">
+    <button class="move-btn" id="moveLeft" type="button" aria-label="Влево">◀</button>
+    <button class="move-btn" id="moveRight" type="button" aria-label="Вправо">▶</button>
+  </div>
+
+  <!-- Консоль -->
+  <div class="console">
+    <div class="joystick" aria-hidden="true">
+      <div class="joy-base"></div>
+      <div class="joy-stick"></div>
+      <div class="joy-ball"></div>
+    </div>
+    <div class="console-mid">
+      <div class="bet-label">Ставка</div>
+      <div class="bet-toggle" id="betToggle">
+        <button class="bet-pill active" type="button" data-bet="15">15 🪙</button>
+        <button class="bet-pill" type="button" data-bet="25">25 🪙</button>
+      </div>
+    </div>
+    <button class="brawl-btn grab-btn" id="grabBtn" type="button">ХВАТАЙ! • 15 🪙</button>
+  </div>
+</main>
+
+<!-- СТАДИЯ 3: нажми, чтобы открыть -->
+<div class="open-overlay" id="openOverlay">
+  <div class="rays"></div>
+  <div class="open-content">
+    <div class="open-banner">НАЖМИ, ЧТОБЫ ОТКРЫТЬ!</div>
+    <div class="big-capsule" id="bigCapsule">
+      <div class="cap-half cap-top">
+        <i class="mk mk-star mk-light" style="left:30%;top:12%;width:40%;height:46%"></i>
+        <i class="mk mk-dot mk-dark" style="left:15%;top:24%;width:11%;height:11%"></i>
+        <i class="mk mk-dot mk-dark" style="left:73%;top:36%;width:9%;height:9%"></i>
+      </div>
+      <div class="cap-half cap-bottom">
+        <i class="mk mk-dot mk-light" style="left:24%;top:28%;width:11%;height:11%"></i>
+        <i class="mk mk-dot mk-light" style="left:62%;top:50%;width:13%;height:13%"></i>
+        <i class="mk mk-dot mk-light" style="left:42%;top:68%;width:8%;height:8%"></i>
+      </div>
+    </div>
+    <div class="open-hint">КЛИК • ТАП • ПРОБЕЛ</div>
+  </div>
+</div>
+
+<!-- СТАДИЯ 4: редкость и приз -->
+<div class="reveal-overlay rarity-rare" id="revealOverlay">
+  <div class="rays"></div>
+  <span class="spark" style="left:8%;top:14%">✦</span>
+  <span class="spark" style="left:88%;top:18%;animation-delay:.3s">✦</span>
+  <span class="spark" style="left:13%;top:76%;animation-delay:.6s">⭐</span>
+  <span class="spark" style="left:83%;top:78%;animation-delay:.15s">✦</span>
+  <span class="spark" style="left:23%;top:40%;animation-delay:.45s">✦</span>
+  <span class="spark" style="left:77%;top:44%;animation-delay:.7s">✦</span>
+  <div class="reveal-content">
+    <div class="reveal-kicker">ПОЗДРАВЛЯЕМ!</div>
+    <div class="reveal-rarity" id="revealRarity">РЕДКИЙ</div>
+    <div class="reveal-emoji" id="revealEmoji">🍬</div>
+    <div class="reveal-title" id="revealTitle">Конфетка Барбарис</div>
+    <div class="reveal-sub" id="revealSub">Кисло-сладкая карамель</div>
+    <div class="reveal-note hidden" id="revealNote"></div>
+    <button class="brawl-btn take-btn" id="takeBtn" type="button">ЗАБРАТЬ И ИГРАТЬ СНОВА</button>
+  </div>
+</div>
+
+<div class="white-flash" id="whiteFlash"></div>
+
+<script src="/static/js/common.js"></script>
+<script src="/static/js/claw.js"></script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0">
+  <meta name="theme-color" content="#070B14">
+  <link rel="icon" href="data:,">
+  <title>СМАРТ-ДРОП 2026 — Мобильный автомат</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/mobile.css') }}">
+</head>
+<body class="m-page">
+  <div class="m-shell">
+    <!-- Шапка -->
+    <header class="m-top">
+      <div class="m-brand">
+        <div class="m-logo">⚡</div>
+        <div style="min-width:0">
+          <div class="m-brand-name">СМАРТ-ДРОП 2026</div>
+          <div class="m-brand-sub">× KISELGRAM • Класс №6</div>
+        </div>
+      </div>
+      <div class="m-user">
+        <div class="m-nick" id="mNick">Гость</div>
+        <div class="m-bal" id="mBal">🪙 0</div>
+      </div>
+    </header>
+
+    <!-- Вход по PIN -->
+    <section class="m-login" id="mLogin">
+      <div class="m-login-logo">🎟</div>
+      <h1>Вход по PIN</h1>
+      <p>Введи 4 цифры PIN, который выдала касса в Классе №6. PIN запомнится на этом телефоне.</p>
+      <div class="m-dots" id="mDots">
+        <span class="m-dot"></span><span class="m-dot"></span><span class="m-dot"></span><span class="m-dot"></span>
+      </div>
+      <div class="m-msg" id="mLoginMsg"></div>
+      <div class="m-pad" id="mPad">
+        <button class="m-key" data-k="1" type="button">1</button>
+        <button class="m-key" data-k="2" type="button">2</button>
+        <button class="m-key" data-k="3" type="button">3</button>
+        <button class="m-key" data-k="4" type="button">4</button>
+        <button class="m-key" data-k="5" type="button">5</button>
+        <button class="m-key" data-k="6" type="button">6</button>
+        <button class="m-key" data-k="7" type="button">7</button>
+        <button class="m-key" data-k="8" type="button">8</button>
+        <button class="m-key" data-k="9" type="button">9</button>
+        <button class="m-key fn" data-k="clear" type="button">СБРОС</button>
+        <button class="m-key" data-k="0" type="button">0</button>
+        <button class="m-key fn" data-k="back" type="button">⌫</button>
+      </div>
+      <div class="m-hint">Нет PIN? Подойди к кассе в <b>Классе №6</b> — создадим за 10 секунд.<br>1 смартик = 10 ₽ • 25 декабря 2026 • 14:00–17:00</div>
+      <a class="m-link" href="/rules">📖 Правила и призы</a>
+    </section>
+
+    <!-- Приложение -->
+    <main class="m-app hidden" id="mApp">
+      <div class="m-main">
+        <!-- СЛОТЫ -->
+        <section class="m-tabpane active" id="tab-slots">
+          <div class="m-hero">
+            <div>
+              <div class="m-h1">🎰 КИБЕР-СЛОТЫ</div>
+              <div class="m-sub">3 в ряд • конфеты и смартики</div>
+            </div>
+            <span class="chip chip-cyan">SLOTS</span>
+          </div>
+          <div class="m-card">
+            <div class="m-sec-title" style="margin-bottom:10px">Выбери ставку <span class="m-count">1 смартик = 10 ₽</span></div>
+            <div class="m-tiers" id="slotTiers">
+              <button class="m-tier active" data-bet="10" type="button"><span class="m-tier-ico">🍬</span><span style="flex:1"><b>10 🪙</b><small>База</small></span></button>
+              <button class="m-tier" data-bet="15" type="button"><span class="m-tier-ico">🥉</span><span style="flex:1"><b>15 🪙</b><small>Бронза</small></span></button>
+              <button class="m-tier" data-bet="25" type="button"><span class="m-tier-ico">🥈</span><span style="flex:1"><b>25 🪙</b><small>Серебро</small></span></button>
+              <button class="m-tier" data-bet="50" type="button"><span class="m-tier-ico">🥇</span><span style="flex:1"><b>50 🪙</b><small>Золото</small></span></button>
+            </div>
+            <button class="m-play" id="slotPlay" type="button" style="margin-top:12px">КРУТИТЬ ЗА 10 🪙</button>
+          </div>
+          <div class="m-result" id="slotResult">
+            <div class="m-result-title" style="font-size:15px;color:var(--muted)">Нажми «Крутить» — и узнаешь приз!</div>
+            <div class="m-result-sub">🍬 Барбарис • 🍫 Snickers/Mars • 🥉🥈🥇 пакеты • 🪙 джекпоты</div>
+          </div>
+          <div class="m-note">Выигранные конфеты и пакеты складываются в 🎒 Рюкзак — забери их в Классе №6.</div>
+        </section>
+
+        <!-- ХВАТАЙКА -->
+        <section class="m-tabpane" id="tab-claw">
+          <div class="m-hero">
+            <div>
+              <div class="m-h1">🕹 BRAWL ХВАТАЙКА</div>
+              <div class="m-sub">Хватай капсулу — открывай редкость!</div>
+            </div>
+            <span class="chip chip-purple">CLAW</span>
+          </div>
+          <div class="m-card">
+            <div class="m-sec-title" style="margin-bottom:10px">Выбери автомат</div>
+            <div class="m-tiers" id="clawTiers">
+              <button class="m-tier active" data-bet="15" type="button"><span class="m-tier-ico">🟩</span><span style="flex:1"><b>15 🪙</b><small>Brawl Drop</small></span></button>
+              <button class="m-tier" data-bet="25" type="button"><span class="m-tier-ico">🟪</span><span style="flex:1"><b>25 🪙</b><small>Mega Box Claw</small></span></button>
+            </div>
+            <button class="m-play gold" id="clawPlay" type="button" style="margin-top:12px">ХВАТАЙ ЗА 15 🪙</button>
+          </div>
+          <div class="m-result" id="clawResult">
+            <div class="m-result-title" style="font-size:15px;color:var(--muted)">Капсула ждёт тебя!</div>
+            <div class="m-result-sub">Редкий → Сверхредкий → Эпический → Легендарный → Гиперзаряд</div>
+          </div>
+          <div class="m-note">В Brawl Drop: 🟩 50% барбарис, 🟦 35% батончик, 🟪 10% бронза, 🟨 5% +15 🪙.<br>В Mega Box: 🟪 50% батончик, 🟥 35% бронза, 🟨 10% серебро, 🌈 5% +25 🪙.</div>
+        </section>
+
+        <!-- РЮКЗАК -->
+        <section class="m-tabpane" id="tab-bag">
+          <div class="m-hero">
+            <div>
+              <div class="m-h1">🎒 Рюкзак призов</div>
+              <div class="m-sub">Твои смартики и выигранные конфеты</div>
+            </div>
+            <span class="chip chip-gold" id="bagCount"></span>
+          </div>
+          <div class="m-card m-balance-card">
+            <div class="m-balance-label">Баланс смартиков</div>
+            <div class="m-balance-num"><span id="bagBalance">0</span> <small>🪙</small></div>
+            <div class="m-bag-stats">
+              <div class="m-bstat"><b id="bagDeposited">0</b><span>Депозит</span></div>
+              <div class="m-bstat"><b id="bagBets">0</b><span>Ставок</span></div>
+              <div class="m-bstat"><b id="bagPrizesWon">0</b><span>Призов</span></div>
+            </div>
+          </div>
+          <div class="m-bag-note">📍 Все призы нужно забрать лично в <b>Классе №6</b> (25 декабря, 14:00–17:00). Смартики — на балансе, ими можно играть дальше.</div>
+          <div class="m-sec-title">Мои призы <span class="m-count">ждут в Классе №6</span></div>
+          <div class="m-bag-list" id="bagList">
+            <div class="m-empty">🎒 Рюкзак пуст.<br>Крути слоты или хватай капсулу в Brawl Хватайке!</div>
+          </div>
+          <div class="m-card" style="display:flex;flex-direction:column;gap:9px">
+            <a class="m-link" href="/rules" style="text-align:center">📖 Правила и таблица призов</a>
+            <button class="m-logout" id="logoutBtn" type="button">🚪 ВЫЙТИ ИЗ АККАУНТА</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Нижние вкладки -->
+      <nav class="m-tabs" id="mTabs">
+        <button class="m-tab active" data-tab="slots" type="button"><span class="m-tab-ico">🎰</span>Слоты</button>
+        <button class="m-tab" data-tab="claw" type="button"><span class="m-tab-ico">🕹</span>Хватайка</button>
+        <button class="m-tab" data-tab="bag" type="button"><span class="m-tab-ico">🎒</span>Рюкзак<span class="m-badge" id="bagBadge">0</span></button>
+      </nav>
+    </main>
+
+    <div class="m-toast" id="mToast"></div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/mobile.js') }}"></script>
+</body>
+</html>

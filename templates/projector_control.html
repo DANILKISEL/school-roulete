@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:,">
+  <title>Пульт проектора — СМАРТ-ДРОП 2026 × KISELGRAM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/projector.css') }}">
+</head>
+<body class="pc-page">
+  <header class="pc-head">
+    <div class="pc-brand">
+      <div class="tb-logo">🎛</div>
+      <div style="min-width:0">
+        <div class="pc-title">ПУЛЬТ ПРОЕКТОРА <span>× KISELGRAM</span></div>
+        <div class="pc-sub">Экран /stats • Класс №6 • 25 декабря 2026 • 14:00–17:00</div>
+      </div>
+    </div>
+    <nav class="pc-nav">
+      <span class="pc-conn" id="connStatus">● Подключение…</span>
+      <a class="btn btn-sm btn-primary" href="/stats" target="_blank" rel="noopener">📺 Открыть экран /stats</a>
+      <a class="btn btn-sm" href="/cashier">💰 Касса</a>
+    </nav>
+  </header>
+
+  <main class="pc-grid">
+    <!-- HYPE / JACKPOT BLAST -->
+    <section class="card pc-card pc-hype">
+      <div class="pc-card-head">
+        <h2>🔥 HYPE / JACKPOT BLAST</h2>
+        <span class="chip chip-gold">Полный экран на 5 секунд</span>
+      </div>
+      <p class="pc-note">Мгновенно запускает на экране проектора золотую вспышку с лучами и фанфарой. На экране <b>/stats</b> звук должен быть включён.</p>
+      <div class="pc-hype-row">
+        <input class="input" id="hypeLabel" maxlength="40" placeholder="Надпись на вспышке: ДЖЕКПОТ!" autocomplete="off">
+        <button class="btn btn-gold btn-lg pc-hype-btn" id="hypeBtn" type="button">🚀 HYPE / JACKPOT BLAST</button>
+      </div>
+      <div class="pc-chips" id="hypePresets">
+        <button class="chip chip-btn" data-label="ДЖЕКПОТ!" type="button">ДЖЕКПОТ!</button>
+        <button class="chip chip-btn" data-label="МЕГА-ДЖЕКПОТ!" type="button">МЕГА-ДЖЕКПОТ!</button>
+        <button class="chip chip-btn" data-label="ХАЙП!" type="button">ХАЙП!</button>
+        <button class="chip chip-btn" data-label="ЗОЛОТОЙ ПАКЕТ!" type="button">ЗОЛОТОЙ ПАКЕТ!</button>
+        <button class="chip chip-btn" data-label="ПОБЕДА!" type="button">ПОБЕДА!</button>
+      </div>
+    </section>
+
+    <!-- Режим экрана -->
+    <section class="card pc-card">
+      <div class="pc-card-head">
+        <h2>🖥 Режим экрана</h2>
+        <span class="chip chip-cyan" id="modeNow">dashboard</span>
+      </div>
+      <div class="pc-opts pc-modes" id="modeOpts">
+        <button class="pc-opt" data-mode="dashboard" type="button"><b>📊 Дашборд</b><span>KPI, топ деперов, лента побед, QR и склад призов</span></button>
+        <button class="pc-opt" data-mode="leaderboard_focus" type="button"><b>🏆 Лидерборд</b><span>Подиум топ-3, список 4–10, QR и цифры ярмарки</span></button>
+        <button class="pc-opt" data-mode="promo_poster" type="button"><b>📣 Промо-постер</b><span>Крупный заголовок, QR и прайс для привлечения игроков</span></button>
+        <button class="pc-opt" data-mode="goal_tracker" type="button"><b>🎯 Цель ярмарки</b><span>Большой прогресс-бар сбора к цели и статистика</span></button>
+      </div>
+    </section>
+
+    <!-- Тема экрана -->
+    <section class="card pc-card">
+      <div class="pc-card-head">
+        <h2>🎨 Тема экрана</h2>
+        <span class="chip chip-purple" id="themeNow">cyberpunk</span>
+      </div>
+      <div class="pc-opts pc-themes" id="themeOpts">
+        <button class="pc-theme" data-theme="cyberpunk" type="button"><span class="pc-sw" style="--a:#38BDF8;--b:#A855F7;--c:#FBBF24"></span><b>Cyberpunk</b><small>Неон: циан + фиолет</small></button>
+        <button class="pc-theme" data-theme="brawl" type="button"><span class="pc-sw" style="--a:#FACC15;--b:#38BDF8;--c:#F472B6"></span><b>Brawl</b><small>Жёлтый + синий + розовый</small></button>
+        <button class="pc-theme" data-theme="xmas_gold" type="button"><span class="pc-sw" style="--a:#FBBF24;--b:#EF4444;--c:#22C55E"></span><b>Xmas Gold</b><small>Золото + красный + зелёный</small></button>
+        <button class="pc-theme" data-theme="matrix" type="button"><span class="pc-sw" style="--a:#22C55E;--b:#4ADE80;--c:#A3E635"></span><b>Matrix</b><small>Зелёный код</small></button>
+      </div>
+    </section>
+
+    <!-- Текст и цель -->
+    <section class="card pc-card">
+      <div class="pc-card-head">
+        <h2>✏️ Заголовок, бегущая строка и цель</h2>
+        <span class="chip" id="saveState">Автосохранение</span>
+      </div>
+      <label class="pc-label" for="headerTitle">Заголовок экрана <span id="titleCount">0 / 70</span></label>
+      <input class="input" id="headerTitle" maxlength="70" autocomplete="off" placeholder="СМАРТ-ДРОП 2026 × KISELGRAM">
+      <label class="pc-label" for="tickerText">Бегущая строка <span id="tickerCount">0 / 400</span></label>
+      <textarea class="input pc-ta" id="tickerText" maxlength="400" rows="3" placeholder="Текст бегущей строки…"></textarea>
+      <label class="pc-label" for="goalTarget">Цель ярмарки по обороту, 🪙 (от 50 до 1 000 000)</label>
+      <div class="pc-goal-row">
+        <input class="input" id="goalTarget" type="number" inputmode="numeric" min="50" max="1000000" step="50">
+        <div class="pc-goal-presets" id="goalPresets">
+          <button class="chip chip-btn" data-goal="3000" type="button">3000</button>
+          <button class="chip chip-btn" data-goal="5000" type="button">5000</button>
+          <button class="chip chip-btn" data-goal="8000" type="button">8000</button>
+          <button class="chip chip-btn" data-goal="10000" type="button">10000</button>
+        </div>
+      </div>
+      <div class="pc-save-row">
+        <button class="btn btn-primary" id="saveBtn" type="button">💾 Сохранить сейчас</button>
+        <button class="btn btn-ghost" id="resetTextBtn" type="button">↩ Текст по умолчанию</button>
+      </div>
+    </section>
+
+    <!-- Тумблеры -->
+    <section class="card pc-card">
+      <div class="pc-card-head">
+        <h2>🎚 Блоки на экране</h2>
+        <span class="chip chip-green">Применяется сразу</span>
+      </div>
+      <div class="pc-toggles">
+        <div class="pc-toggle">
+          <span><b>📈 Профит ярмарки</b><small>Показывать KPI «Профит ярмарки» на дашборде</small></span>
+          <label class="switch"><input type="checkbox" id="showProfit"><span class="switch-track"></span></label>
+        </div>
+        <div class="pc-toggle">
+          <span><b>📱 QR-код «Залетай с телефона»</b><small>QR-блок на дашборде, лидерборде, цели и промо-постере</small></span>
+          <label class="switch"><input type="checkbox" id="showQr"><span class="switch-track"></span></label>
+        </div>
+        <div class="pc-toggle">
+          <span><b>🔥 Лента побед</b><small>Последние выигрыши игроков на дашборде</small></span>
+          <label class="switch"><input type="checkbox" id="showFeed"><span class="switch-track"></span></label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Подсказка -->
+    <section class="card pc-card pc-help">
+      <div class="pc-card-head"><h2>💡 Как это работает</h2></div>
+      <ul class="pc-steps">
+        <li>Открой <b>/stats</b> на экране проектора и один раз нажми <b>«Звук: ВКЛ»</b> — браузер разрешит фанфары.</li>
+        <li>Выбери тему и режим — экран обновится за 1,5–2 секунды, перезагружать его не нужно.</li>
+        <li><b>HYPE / JACKPOT BLAST</b> включает полноэкранную вспышку на 5 секунд.</li>
+        <li>Текст сохраняется автоматически через 0,6 секунды после ввода; тумблеры применяются мгновенно.</li>
+      </ul>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/common.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/projector.js') }}"></script>
+</body>
+</html>

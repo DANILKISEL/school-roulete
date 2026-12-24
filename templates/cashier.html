@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>КАССА • СМАРТ-ДРОП 2026</title>
+<link rel="stylesheet" href="/static/css/base.css">
+<link rel="stylesheet" href="/static/css/cashier.css">
+</head>
+<body class="cash-page">
+<header class="cash-head">
+  <div class="ch-brand">
+    <div class="tb-logo">⚡</div>
+    <div>
+      <div class="ch-title">СМАРТ-ДРОП 2026 <span>× KISELGRAM</span></div>
+      <div class="ch-sub">Касса • Класс №6 • 25 декабря 2026 • 14:00–17:00</div>
+    </div>
+  </div>
+  <div class="ch-right">
+    <span class="ch-live"><i></i> LIVE</span>
+    <span class="ch-clock" id="clock">--:--:--</span>
+    <nav class="ch-nav">
+      <a class="btn btn-sm" href="/stats" target="_blank" rel="noopener">📺 Экран /stats</a>
+      <a class="btn btn-sm btn-primary" href="/projector-control">🎛 Пульт проектора</a>
+      <a class="btn btn-sm" href="/rules" target="_blank" rel="noopener">📖 Правила</a>
+    </nav>
+  </div>
+</header>
+
+<main class="cash-grid">
+  <!-- ЛЕВО: новый игрок -->
+  <section class="cash-col left">
+    <div class="panel card">
+      <div class="panel-head">
+        <div class="panel-title">Новый игрок</div>
+        <span class="chip chip-cyan">PIN • 4 цифры</span>
+      </div>
+      <div class="field">
+        <label class="field-label" for="newNick">Имя игрока</label>
+        <input class="input" id="newNick" maxlength="24" placeholder="Например, Даня" autocomplete="off">
+      </div>
+      <div class="field">
+        <label class="field-label" for="newDeposit">Стартовый депозит, 🪙 (кратно 5)</label>
+        <input class="input" id="newDeposit" type="number" inputmode="numeric" min="0" step="5" value="100">
+        <div class="preset-row" id="depPresets">
+          <button class="preset" type="button" data-dep="50">50</button>
+          <button class="preset" type="button" data-dep="100">100</button>
+          <button class="preset" type="button" data-dep="150">150</button>
+          <button class="preset" type="button" data-dep="200">200</button>
+          <button class="preset" type="button" data-dep="300">300</button>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-lg btn-block" id="createBtn" type="button">СОЗДАТЬ PIN 🎟</button>
+
+      <div class="new-pin hidden" id="newPinBox">
+        <div class="new-pin-label">Новый PIN игрока</div>
+        <div class="new-pin-digits" id="newPinDigits">0000</div>
+        <div class="new-pin-who" id="newPinWho"></div>
+        <button class="btn btn-gold btn-sm btn-block" id="copyPinBtn" type="button">📋 Скопировать PIN</button>
+      </div>
+
+      <p class="panel-sub" style="margin-top:12px">1 смартик = 10 ₽. PIN вводится на любом автомате и на телефоне <b>smartdrop.ki-link.ru/m</b>.</p>
+    </div>
+
+    <div class="panel card">
+      <div class="panel-title" style="margin-bottom:10px">Порядок работы</div>
+      <p class="panel-sub">
+        1. Создай игрока, прими оплату и выдай PIN.<br>
+        2. Пополняй и списывай смартики кнопками <b>+10 +25 +50 +100</b> / <b>−10 −25</b>.<br>
+        3. Когда игрок подходит за конфетами — нажми <b>«Выдал все призы»</b>.<br>
+        4. Следи за складом: <b>+1 / −1</b> меняют физический остаток. Автоматы списывают его сами.
+      </p>
+    </div>
+  </section>
+
+  <!-- ЦЕНТР: игроки -->
+  <section class="cash-col center">
+    <div class="panel card">
+      <div class="panel-head">
+        <div class="panel-title">Игроки</div>
+        <div class="sum-chips" id="sumChips"></div>
+      </div>
+      <div class="players-tools">
+        <div class="search-wrap">
+          <span class="search-ico">🔎</span>
+          <input class="input" id="searchInput" placeholder="Поиск по PIN или имени…" autocomplete="off">
+        </div>
+      </div>
+      <div class="players-list" id="playersList">
+        <div class="p-empty">Загружаем игроков…</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ПРАВО: склад -->
+  <section class="cash-col right">
+    <div class="panel card">
+      <div class="panel-head">
+        <div class="panel-title">Склад конфет</div>
+        <span class="chip chip-gold">Lenta • 58 шт</span>
+      </div>
+      <div class="stock-total"><span>Осталось всего</span><b id="stockTotal">—</b></div>
+      <div class="stock-list" id="stockList"></div>
+    </div>
+    <div class="rules-note">
+      <b>Если приз закончился:</b> автомат сам заменит его на «Конфетку Барбарис», а если и Барбариса нет — начислит игроку 50% ставки смартиками. Склад списывается автоматически при каждом выигрыше.
+    </div>
+  </section>
+</main>
+
+<script src="/static/js/common.js"></script>
+<script src="/static/js/cashier.js"></script>
+</body>
+</html>

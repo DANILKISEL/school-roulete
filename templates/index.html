@@ -1,460 +1,489 @@
 <!DOCTYPE html>
 <html lang="ru">
-{% set brand = brand|default({'title': 'СМАРТ-ДРОП 2026', 'site': 'smartdrop.ki-link.ru', 'social': 'kiselgram.ru', 'claim_point': 'Класс № 5'}, true) %}
-<link rel="icon" href="data:,">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>СМАРТ-ДРОП 2026 — Кибер-Слоты {{ term }}</title>
-<script src="/static/jsqr.js"></script>
+<link rel="icon" href="data:,">
+<title>КИБЕР-СЛОТЫ • СМАРТ-ДРОП 2026</title>
+<link rel="stylesheet" href="/static/css/base.css">
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI Variable','Segoe UI',system-ui,sans-serif; }
-html, body { width: 100vw; height: 100vh; overflow: hidden; background: #06080c; color: #e2e8f0; }
-body.lite * { box-shadow: none !important; text-shadow: none !important; filter: none !important;
-              animation: none !important; transition: none !important; }
+  body.slots-page { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+  #topbar { flex: 0 0 auto; }
 
-/* Full-screen grid: left card config 1/4 | right slots 3/4 */
-.stage { display: grid; grid-template-columns: 270px 1fr; height: 100vh; gap: 0; }
+  .slots-wrap {
+    flex: 1; min-height: 0;
+    display: grid; grid-template-columns: minmax(290px, 350px) minmax(0, 1fr);
+    gap: 18px; padding: 18px 20px 20px;
+  }
 
-/* ---------- LEFT: card configuration (1/4) ---------- */
-.cardpanel { background: #0a0d1a; border-right: 2px solid rgba(0,211,238,.35);
-             display: flex; flex-direction: column; padding: 26px; overflow-y: auto; }
-.cardpanel .brand { font-size: 15px; font-weight: 900; letter-spacing: .16em; color: #00d2d3;
-                    text-transform: uppercase; margin-bottom: 6px; opacity: .95; }
-.cardpanel .term { font-size: 12px; color: #22d3ee; margin-bottom: 30px; }
+  /* ---------- Левая панель ---------- */
+  .panel-left { padding: 20px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; min-height: 0; }
+  .panel-title { font-size: 12px; font-weight: 900; letter-spacing: .16em; color: var(--muted); text-transform: uppercase; }
+  .tiers { display: flex; flex-direction: column; gap: 8px; }
+  .tier {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 16px; border-radius: 16px; text-align: left;
+    background: rgba(255, 255, 255, .04); border: 1.5px solid var(--line);
+    transition: transform .12s ease, border-color .12s ease, background-color .12s ease;
+  }
+  .tier:hover { border-color: rgba(255, 255, 255, .3); }
+  .tier:active { transform: scale(.97); }
+  .tier-name { font-weight: 800; font-size: 15.5px; display: flex; align-items: center; gap: 9px; }
+  .tier-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--cyan); flex: 0 0 auto; }
+  .tier[data-bet="10"] .tier-dot { background: #38BDF8; }
+  .tier[data-bet="15"] .tier-dot { background: #FB923C; }
+  .tier[data-bet="25"] .tier-dot { background: #CBD5E1; }
+  .tier[data-bet="50"] .tier-dot { background: #FBBF24; }
+  .tier-bet { font-weight: 900; font-size: 17px; color: var(--gold); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .tier.active {
+    background: linear-gradient(180deg, #7DD3FC 0%, #38BDF8 55%, #0EA5E9 100%);
+    border-color: rgba(224, 242, 254, .9);
+  }
+  .tier.active .tier-name, .tier.active .tier-bet { color: #04121F; }
+  .tier.active .tier-dot { background: #04121F; }
 
-.cardpanel h2 { font-size: 16px; color: #f1f5f9; margin: 20px 0 10px; border-bottom: 1px solid rgba(255,255,255,.08);
-                padding-bottom: 7px; letter-spacing: .06em; text-transform: uppercase; }
+  .paytable { display: flex; flex-direction: column; gap: 7px; }
+  .pt-row {
+    display: flex; align-items: center; gap: 10px; padding: 9px 11px;
+    border-radius: 13px; background: rgba(255, 255, 255, .035); border: 1px solid var(--line-soft);
+  }
+  .pt-pct {
+    flex: 0 0 auto; min-width: 46px; text-align: center; padding: 3px 6px; border-radius: 9px;
+    background: rgba(56, 189, 248, .14); border: 1px solid rgba(56, 189, 248, .35);
+    color: #BAE6FD; font-weight: 900; font-size: 12.5px; font-variant-numeric: tabular-nums;
+  }
+  .pt-emoji { font-size: 20px; flex: 0 0 auto; }
+  .pt-name { font-size: 13px; font-weight: 700; line-height: 1.25; }
+  .pt-name small { display: block; font-size: 11.5px; color: var(--muted); font-weight: 600; margin-top: 1px; }
+  .pt-row.jackpot { background: rgba(251, 191, 36, .08); border-color: rgba(251, 191, 36, .35); }
+  .pt-row.jackpot .pt-pct { background: rgba(251, 191, 36, .15); border-color: rgba(251, 191, 36, .4); color: #FDE68A; }
+  .panel-note {
+    margin-top: auto; padding: 12px 14px; border-radius: 14px; font-size: 12.5px; font-weight: 700;
+    color: var(--muted); background: rgba(168, 85, 247, .08); border: 1px solid rgba(168, 85, 247, .3); line-height: 1.5;
+  }
+  .panel-note b { color: #E9D5FF; }
 
-/* big touch-friendly card / PIN inputs */
-.card-inputs { display: flex; gap: 14px; align-items: center; margin-bottom: 20px; }
-.cardpanel input { width: 210px; padding: 18px; font-size: 36px; font-weight: 900; text-align: center;
-                   background: #040710; color: #f7b731; border: 3px solid #f7b731; border-radius: 14px;
-                   font-family: 'Courier New',monospace; letter-spacing: 5px; }
-.cardpanel input[type="password"] { color: #22d3ee; border-color: #22d3ee; }
-.cardpanel input::placeholder { color: rgba(255,255,255,.25); letter-spacing: 1px; }
+  /* ---------- Автомат ---------- */
+  .cabinet {
+    display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 14px;
+    padding: 22px 28px 24px; min-height: 0; overflow: hidden; position: relative;
+    background:
+      radial-gradient(700px 300px at 50% 0%, rgba(168, 85, 247, .16), transparent 65%),
+      linear-gradient(180deg, #182545 0%, #0D1629 62%, #0A1120 100%);
+    border: 2px solid rgba(125, 211, 252, .35);
+    transition: border-color .25s ease;
+  }
+  .cabinet.jackpot { border-color: rgba(251, 191, 36, .85); }
+  .cab-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .cab-marquee { display: flex; align-items: center; gap: 12px; }
+  .cab-lights { display: flex; gap: 6px; }
+  .cab-lights i { width: 10px; height: 10px; border-radius: 50%; background: var(--cyan); display: block; }
+  .cab-lights i:nth-child(2) { background: var(--gold); }
+  .cab-lights i:nth-child(3) { background: var(--pink); }
+  .cab-lights i:nth-child(4) { background: var(--purple); }
+  .cab-lights i:nth-child(5) { background: var(--green); }
+  .cab-title { font-size: clamp(22px, 3.2vh, 32px); font-weight: 900; letter-spacing: .04em; line-height: 1; }
+  .cab-title span { color: var(--cyan); }
+  .cab-sub { font-size: 12px; font-weight: 800; letter-spacing: .16em; color: var(--muted); text-transform: uppercase; }
 
-.btn { cursor: pointer; border: none; border-radius: 12px; font-weight: 900; letter-spacing: .09em;
-       text-transform: uppercase; transition: transform .1s; }
-.btn:active { transform: scale(.96); }
-.btn:disabled { opacity: .55; cursor: not-allowed; filter: grayscale(.6); }
-.btn-dark { background: #0b0e17; color: #fff; border: 2px solid #22d3ee; color: #22d3ee;
-            padding: 18px; font-size: 17px; width: 100%; }
-.btn-gold { background: linear-gradient(135deg,#fbbf24,#f59e0b); color: #1d1202; padding: 18px;
-            font-size: 17px; width: 100%; }
+  .reels-stage { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 0; }
+  .payline-arrow { font-size: 18px; color: var(--cyan); opacity: .9; flex: 0 0 auto; }
+  .reels-window {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+    padding: 14px; border-radius: 22px;
+    background: linear-gradient(180deg, #050A14 0%, #0A1326 100%);
+    border: 2px solid rgba(125, 211, 252, .4);
+    flex: 0 1 auto; width: min(100%, 760px);
+  }
+  .reel {
+    position: relative; overflow: hidden; border-radius: 15px;
+    background: linear-gradient(180deg, #0E1A33 0%, #16274A 50%, #0E1A33 100%);
+    border: 1.5px solid rgba(255, 255, 255, .12);
+    height: calc(var(--sym) * 1.36);
+    font-size: var(--sym);
+    --sym: clamp(58px, 12.5vh, 118px);
+  }
+  .reel-face { height: 100%; display: grid; place-items: center; line-height: 1; user-select: none; }
+  .reel-strip {
+    position: absolute; left: 0; right: 0; top: 0; display: none;
+    flex-direction: column; align-items: center; will-change: transform;
+  }
+  .reel-strip span { height: 1.36em; display: grid; place-items: center; line-height: 1; user-select: none; }
+  .reel.spinning .reel-strip { display: flex; animation: stripSpin .4s linear infinite; }
+  .reel.spinning .reel-face { visibility: hidden; }
+  .reel:nth-child(2).spinning .reel-strip { animation-duration: .34s; animation-direction: reverse; }
+  .reel:nth-child(3).spinning .reel-strip { animation-duration: .46s; }
+  @keyframes stripSpin { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+  @keyframes reelLand {
+    0% { transform: scale(1.28) translateY(-8%); }
+    55% { transform: scale(.94) translateY(2%); }
+    100% { transform: scale(1) translateY(0); }
+  }
+  .reel.landing .reel-face { animation: reelLand .4s cubic-bezier(.2, 1.2, .4, 1); }
+  .reel.landing { border-color: rgba(251, 191, 36, .75); }
 
-/* QR unlock button */
-.btn-scan { background: linear-gradient(135deg,#22d3ee,#818cf8); color: #06101c; padding: 18px;
-            font-size: 16px; width: 100%; margin-top: 10px; }
+  /* ---------- Результат ---------- */
+  .result { min-height: 112px; display: flex; align-items: stretch; justify-content: center; }
+  .result-idle {
+    width: 100%; display: flex; align-items: center; justify-content: center; text-align: center;
+    border: 1.5px dashed var(--line); border-radius: 18px; padding: 16px;
+    font-weight: 700; color: var(--muted); font-size: 15px; line-height: 1.4;
+  }
+  .result-win {
+    width: 100%; display: flex; flex-direction: column; justify-content: center; gap: 4px;
+    padding: 12px 18px; border-radius: 18px;
+    background: rgba(56, 189, 248, .09); border: 1.5px solid rgba(56, 189, 248, .45);
+    animation: resultIn .28s cubic-bezier(.2, 1.2, .4, 1);
+  }
+  .result-win.coins { background: rgba(34, 197, 94, .09); border-color: rgba(34, 197, 94, .5); }
+  .result-win.jackpot {
+    background: linear-gradient(120deg, #FDE68A 0%, #FBBF24 48%, #F59E0B 100%);
+    border-color: #FEF3C7; color: #1F1300;
+  }
+  .result-win.jackpot .rw-sub, .result-win.jackpot .rw-bet { color: rgba(31, 19, 0, .78); }
+  .result-win.jackpot .rw-badge { background: #1F1300; color: #FDE68A; border-color: #1F1300; }
+  .result-win.jackpot .rw-fallback { background: rgba(31, 19, 0, .12); border-color: rgba(31, 19, 0, .3); color: #1F1300; }
+  @keyframes resultIn { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  .rw-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .rw-badge {
+    display: inline-flex; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 900;
+    letter-spacing: .12em; background: rgba(56, 189, 248, .16); border: 1px solid rgba(56, 189, 248, .45); color: #BAE6FD;
+  }
+  .rw-bet { font-size: 12px; font-weight: 800; color: var(--muted); letter-spacing: .06em; }
+  .rw-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .rw-emoji { font-size: clamp(30px, 4.6vh, 44px); line-height: 1; flex: 0 0 auto; }
+  .rw-title { font-size: clamp(19px, 3vh, 28px); font-weight: 900; letter-spacing: -0.02em; line-height: 1.1; }
+  .rw-sub { font-size: 13.5px; font-weight: 700; color: var(--muted); }
+  .rw-fallback {
+    margin-top: 4px; padding: 6px 10px; border-radius: 10px; font-size: 12.5px; font-weight: 800;
+    background: rgba(251, 191, 36, .12); border: 1px solid rgba(251, 191, 36, .4); color: #FDE68A;
+  }
 
-.playerbox { margin-top: 12px; }
-.playerbox .lbl { font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: .1em; margin-bottom: 5px; }
-.playerbox .val { font-size: 17px; font-weight: 900; color: #f1f5f9; margin-bottom: 5px; word-break: break-all; }
-.playerbox .bal { font-size: 22px; color: #34d399; font-weight: 900; font-variant-numeric: tabular-nums; }
-.playerbox .pend { font-size: 13px; color: #fbbf24; margin-top: 7px; }
+  /* ---------- Кнопка спина ---------- */
+  .spin-row { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .spin-btn {
+    width: min(100%, 560px); height: clamp(62px, 9.4vh, 80px);
+    border-radius: 22px; font-size: clamp(20px, 3vh, 27px); font-weight: 900; letter-spacing: .03em;
+    background: linear-gradient(180deg, #FDE68A 0%, #FBBF24 45%, #F59E0B 100%);
+    border: 2.5px solid #FEF3C7; color: #221500;
+    transition: transform .12s ease, opacity .15s ease;
+    font-variant-numeric: tabular-nums;
+  }
+  .spin-btn:hover { transform: translateY(-2px); }
+  .spin-btn:active { transform: scale(.97); }
+  .spin-btn:disabled { opacity: .55; transform: none; }
+  .result-win.jackpot ~ .spin-row .spin-btn { background: linear-gradient(180deg, #FDE68A 0%, #FBBF24 45%, #F59E0B 100%); }
+  .spin-hint { font-size: 12.5px; font-weight: 700; color: var(--muted); text-align: center; min-height: 18px; }
+  .spin-hint.warn { color: #FDE68A; }
 
-.tiers { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 24px; }
-.tier { padding: 16px 12px; font-size: 16px; font-weight: 900; color: #fff;
-        background: #0b0e17; border: 2px solid var(--c); border-radius: 12px; text-align: left; }
-.tier small { display: block; font-size: 12px; color: #94a3b8; font-weight: 700; margin-top: 5px; letter-spacing: .1em; text-transform: uppercase; }
-.tier:disabled { opacity: .55; cursor: not-allowed; }
-.tier:not(:disabled):active { background: var(--c); color: #111; }
-
-.hint { margin-top: auto; font-size: 12px; color: #64748b; line-height: 1.55; }
-
-/* ---------- RIGHT: slots machine (3/4) ---------- */
-.machinepanel { position: relative; background:
-  radial-gradient(circle at 20% 20%, #121c33, #06080c 60%);
-  display: flex; flex-direction: column; overflow: hidden; }
-.machinepanel::before { content:""; position:absolute; inset:0;
-  background-image:
-    linear-gradient(rgba(0,211,238,.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0,211,238,.06) 1px, transparent 1px);
-  background-size: 40px 40px; pointer-events:none; z-index:0; opacity:.5; }
-
-.mach-header { position: relative; z-index: 2; padding: 22px 32px 0; display: flex;
-               justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-.mach-title { font-size: 20px; font-weight: 900; letter-spacing: .2em; color: #f1f5f9; text-transform: uppercase;
-              text-shadow: 0 0 14px rgba(251,191,36,.4); }
-.mach-sub { font-size: 12px; color: #00d2d3; font-weight: 800; text-transform: uppercase; letter-spacing: .12em; }
-.mach-prob { font-size: 11px; color: #94a3b8; margin-left: 10px; }
-
-.reels-wrap { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center;
-              justify-content: center; flex: 1; padding: 10px 30px 40px; }
-.reels { display: flex; gap: 16px; align-items: center; justify-content: center; margin-bottom: 26px; }
-.reel { width: 150px; height: 200px; background: #040710; border: 4px solid #1e293b;
-        border-radius: 14px; display: flex; align-items: center; justify-content: center;
-        font-size: 80px; color: #f1f5f9; position: relative; overflow: hidden; box-shadow: inset 0 0 40px rgba(0,0,0,.6); }
-.reel::after { content:""; position:absolute; inset:0; border-radius:14px;
-               border: 1px solid rgba(255,255,255,.08); pointer-events:none; }
-
-/* Lever - right side, visual only */
-.lever-wrap { position: absolute; top: 110px; right: -42px; z-index: 10; width: 90px; height: 300px; }
-.lever { position: absolute; top: 140px; left: 50%; transform: translateX(-50%) rotate(-12deg);
-         transform-origin: bottom center; width: 44px; height: 190px; transition: transform .35s cubic-bezier(.2,1.2,.4,1); }
-.lever.pole { top: 130px; width: 12px; height: 160px; background: #0b0e17; border: 2px solid #1e293b; border-radius: 6px;
-              left: 50%; transform: translateX(-50%); z-index: 1; box-shadow: inset 0 0 20px rgba(0,0,0,.8); }
-.lever.handle { width: 46px; height: 150px; background: linear-gradient(180deg,#1e293b,#0f172a);
-                border: 3px solid #fbbf24; border-radius: 8px; z-index: 2; box-shadow: 0 0 20px rgba(251,191,36,.35),
-                inset 0 0 20px rgba(0,0,0,.6); position: relative; }
-.lever.handle::before { content:""; position:absolute; top:10px; left:10px; right:10px; bottom:10px;
-   border: 1px solid rgba(251,191,36,.3); border-radius: 6px; pointer-events:none; }
-.lever.handle::after { content:""; position:absolute; top:18px; left:18px; right:18px; bottom:42px;
-   background: linear-gradient(135deg, rgba(251,191,36,.25), transparent); border-radius: 6px; pointer-events:none; }
-.lever.grip { position: absolute; bottom: -14px; left: 50%; transform: translateX(-50%);
-   width: 56px; height: 26px; background: #fbbf24; border-radius: 14px 14px 0 0; box-shadow: 0 0 14px rgba(251,191,36,.6); }
-.lever.base { position: absolute; bottom: -30px; left: 50%; transform: translateX(-50%);
-   width: 30px; height: 14px; background: #0b0e17; border: 2px solid #1e293b; border-radius: 4px; z-index: 0; }
-.lever.pulled { transform: translateX(-50%) rotate(-38deg); }
-
-.lever-label { position: absolute; bottom: -52px; left: 50%; transform: translateX(-50%);
-   font-size: 11px; font-weight: 900; color: #fbbf24; letter-spacing: .14em; text-transform: uppercase;
-   white-space: nowrap; opacity: .8; pointer-events:none; }
-
-/* Result */
-.result { position: relative; z-index: 2; display: none; align-items: center; justify-content: center;
-          text-align: center; margin-top: 10px; }
-.result.show { display: flex; flex-direction: column; gap: 8px; }
-.result .rarity { font-size: 13px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; }
-.result .prize { font-size: 42px; font-weight: 900; line-height: 1; color: #fbbf24; text-shadow: 0 0 24px rgba(251,191,36,.5); }
-.result.jackpot .prize { color: #fff; text-shadow: 0 0 30px #fbbf24, 0 0 60px #f59e0b; }
-.result .hint { font-size: 12px; color: #94a3b8; }
-
-.actions { position: relative; z-index: 2; display: flex; gap: 12px; margin-bottom: 18px; }
-.btn-big { flex: 1; padding: 16px 10px; font-size: 16px; font-weight: 900;
-           background: linear-gradient(135deg,#22d3ee,#818cf8); color: #06101c; border-radius: 12px; }
-
-.toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%);
-         background: #c0392b; color: #fff; padding: 12px 20px; border-radius: 8px;
-         font-weight: bold; display: none; z-index: 100; max-width: 92vw; }
-.toast.show { display: block; }
-.toast.ok { background: #27ae60; }
-
-.footer { position: absolute; bottom: 12px; left: 0; right: 0; z-index: 20;
-          display: flex; justify-content: space-between; font-size: 11px; color: #64748b;
-          padding: 0 24px; pointer-events: none; }
-.footer a { color: #00d2d3; pointer-events: auto; text-decoration: none; }
-
-@keyframes reelGlow { 0%,100%{opacity:.4;transform:scaleX(1)} 50%{opacity:.9;transform:scaleX(1.05)} }
-@keyframes pullLever { 0%{transform:translateX(-50%) rotate(-12deg)} 30%{transform:translateX(-50%) rotate(-40deg)} 100%{transform:translateX(-50%) rotate(-12deg)} }
-@keyframes scanline { 0%{top:-10%} 100%{top:110%} }
-@media (max-width: 980px) {
-  .stage { grid-template-columns: 220px 1fr; }
-  .reel { width: 120px; height: 160px; font-size: 64px; }
-  .lever-wrap { right: -34px; }
-  .cardpanel input { width: 170px; font-size: 30px; padding: 15px; }
-}
-
-/* ---------- QR scanner overlay ---------- */
-#scanOverlay{position:fixed;inset:0;z-index:6000;background:#000;display:none;
- align-items:center;justify-content:center;flex-direction:column;}
-#scanOverlay.open{display:flex;}
-#scanOverlay video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.94;}
-#scanOverlay canvas#scanCanvas{position:absolute;inset:0;display:none;}
-.viewfinder{position:relative;z-index:10;width:min(360px,88vw);height:min(360px,88vw);
- border:4px solid #00d2d3;border-radius:18px;box-shadow:0 0 45px rgba(0,211,238,.7);overflow:hidden;}
-.scanline{position:absolute;left:-6px;right:-6px;height:4px;
- background:linear-gradient(90deg,transparent,#00d2d3,#fbbf24,#00d2d3,transparent);
- animation:scanline 2.2s linear infinite;z-index:12;}
-.corner{position:absolute;width:30px;height:30px;border:4px solid #00d2d3;}
-.c-tl{top:-4px;left:-4px;border-right:none;border-bottom:none;}
-.c-tr{top:-4px;right:-4px;border-left:none;border-bottom:none;}
-.c-bl{bottom:-4px;left:-4px;border-right:none;border-top:none;}
-.c-br{bottom:-4px;right:-4px;border-left:none;border-top:none;}
-.center-dot{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
- width:14px;height:14px;background:#00d2d3;border-radius:50%;box-shadow:0 0 14px #00d2d3;z-index:12;}
-.scan-status{position:absolute;bottom:86px;z-index:10;font-size:17px;font-weight:900;color:#fff;
- text-shadow:0 0 14px rgba(0,0,0,.85);text-align:center;width:100%;letter-spacing:.06em;}
-.closeScan{position:absolute;top:22px;right:26px;z-index:20;background:rgba(0,0,0,.7);color:#fff;
- border:2px solid #fff;border-radius:12px;padding:12px 18px;font-size:15px;font-weight:900;cursor:pointer;}
-.closeScan:hover{background:#fff;color:#000;}
-.scan-hint{position:absolute;bottom:150px;z-index:10;font-size:14px;color:#94a3b8;
- text-align:center;width:100%;letter-spacing:.12em;text-transform:uppercase;opacity:.9;}
+  @media (max-width: 1020px), (max-height: 560px) {
+    body.slots-page { height: auto; overflow: auto; }
+    .slots-wrap { grid-template-columns: 1fr; }
+    .panel-left { order: 2; }
+  }
 </style>
 </head>
-<body>
-<script>if (new URLSearchParams(location.search).get('lite') === '1') document.body.classList.add('lite');</script>
+<body class="slots-page">
+<div id="topbar"></div>
 
-<div class="stage">
-  <!-- LEFT: card configuration (1/4) -->
-  <div class="cardpanel">
-    <div class="brand">{{ brand.title }}</div>
-    <div class="term">{{ term }} · {{ brand.site }}</div>
-
-    <h2>Карта</h2>
-    <div class="card-inputs">
-      <input type="text" id="cardNum" inputmode="numeric" maxlength="2" placeholder="№" autocomplete="off">
-      <input type="password" id="pin" inputmode="numeric" maxlength="4" placeholder="PIN" autocomplete="off">
-    </div>
-    <button class="btn btn-dark" id="loadBtn">ЗАГРУЗИТЬ КАРТУ</button>
-
-    <div class="playerbox">
-      <div class="lbl">Игрок</div>
-      <div class="val" id="playerLabel">Введите карту и PIN</div>
-      <div class="bal" id="balance">0 🪙</div>
-      <div class="pend" id="pendingLabel">Призов к выдаче: 0</div>
-    </div>
-
-    <button class="btn btn-scan" id="scanBtn">📷 СКАНИРОВАТЬ QR</button>
-
-    <h2>Ставка</h2>
-    <div class="tiers" id="tiers"></div>
-
-    <div class="hint">Призы выдаются в {{ brand.claim_point }} · {{ brand.social }}</div>
-  </div>
-
-  <!-- RIGHT: slots machine (3/4) -->
-  <div class="machinepanel">
-    <div class="mach-header">
-      <div class="mach-title">🎰 КИБЕР-СЛОТЫ</div>
-      <div>
-        <div class="mach-sub" id="machTerm">{{ term }}</div>
-        <div class="mach-prob">Вероятности: 50% / 35% / 10% / 5%</div>
+<main class="slots-wrap">
+  <aside class="panel-left card">
+    <div>
+      <div class="panel-title" style="margin-bottom:10px">Выбери ставку</div>
+      <div class="tiers" id="tiers">
+        <button class="tier" type="button" data-bet="10"><span class="tier-name"><span class="tier-dot"></span>База</span><span class="tier-bet">10 🪙</span></button>
+        <button class="tier" type="button" data-bet="15"><span class="tier-name"><span class="tier-dot"></span>Бронза</span><span class="tier-bet">15 🪙</span></button>
+        <button class="tier" type="button" data-bet="25"><span class="tier-name"><span class="tier-dot"></span>Серебро</span><span class="tier-bet">25 🪙</span></button>
+        <button class="tier" type="button" data-bet="50"><span class="tier-name"><span class="tier-dot"></span>Золото</span><span class="tier-bet">50 🪙</span></button>
       </div>
     </div>
+    <div>
+      <div class="panel-title" style="margin-bottom:10px">Шансы призов</div>
+      <div class="paytable" id="paytable"></div>
+    </div>
+    <div class="panel-note"><b>Приз будет всегда!</b><br>1 смартик = 10 ₽. Конфеты забирай в Классе №6 по PIN.</div>
+  </aside>
 
-    <div class="reel-bg" aria-hidden="true"></div>
-    <div class="reels-wrap">
-      <div class="reels" id="reels">
-        <div class="reel" id="reel1">🍒</div>
-        <div class="reel" id="reel2">🍬</div>
-        <div class="reel" id="reel3">🍫</div>
+  <section class="cabinet card" id="cabinet">
+    <div class="cab-top">
+      <div class="cab-marquee">
+        <div class="cab-lights"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="cab-title">КИБЕР-<span>СЛОТЫ</span></div>
       </div>
+      <div class="cab-sub">СМАРТ-ДРОП 2026 • 3 БАРАБАНА</div>
+    </div>
 
-      <div class="lever-wrap">
-        <div class="lever pole" aria-hidden="true"></div>
-        <div class="lever handle" id="lever" aria-hidden="true">
-          <div class="lever grip" aria-hidden="true"></div>
-        </div>
-        <div class="lever base" aria-hidden="true"></div>
-        <div class="lever-label">РЫЧАГ</div>
+    <div class="reels-stage">
+      <span class="payline-arrow">▶</span>
+      <div class="reels-window" id="reelsWindow">
+        <div class="reel" data-reel="0"><div class="reel-strip" aria-hidden="true"></div><div class="reel-face">🍬</div></div>
+        <div class="reel" data-reel="1"><div class="reel-strip" aria-hidden="true"></div><div class="reel-face">🍫</div></div>
+        <div class="reel" data-reel="2"><div class="reel-strip" aria-hidden="true"></div><div class="reel-face">🪙</div></div>
       </div>
+      <span class="payline-arrow">◀</span>
+    </div>
 
-      <div class="result" id="result">
-        <div class="rarity" id="resRarity"></div>
-        <div class="prize" id="resPrize"></div>
-        <div class="hint" id="resHint"></div>
-      </div>
-
-      <div class="actions">
-        <button class="btn btn-big" id="spinBtn" disabled>КРУТИТЬ</button>
+    <div class="result" id="result">
+      <div class="result-idle" id="resultIdle">Выбери ставку и жми «КРУТИТЬ» — приз будет всегда!</div>
+      <div class="result-win hidden" id="resultWin">
+        <div class="rw-top"><span class="rw-badge" id="rwBadge">ВЫИГРЫШ</span><span class="rw-bet" id="rwBet"></span></div>
+        <div class="rw-main"><span class="rw-emoji" id="rwEmoji">🎁</span><span class="rw-title" id="rwTitle"></span></div>
+        <div class="rw-sub" id="rwSub"></div>
+        <div class="rw-fallback hidden" id="rwFallback"></div>
       </div>
     </div>
-  </div>
 
-  <div class="footer">
-    <span>Призы: {{ brand.claim_point }} · {{ brand.social }}</span>
-    <span><a href="/rules">Правила</a> · <a href="/m">Телефон</a></span>
-  </div>
-</div>
+    <div class="spin-row">
+      <button class="spin-btn" id="spinBtn" type="button">КРУТИТЬ ЗА 10 🪙</button>
+      <div class="spin-hint" id="spinHint">Нажми ПРОБЕЛ или Enter, чтобы крутить</div>
+    </div>
+  </section>
+</main>
 
-<!-- QR scanner overlay -->
-<div id="scanOverlay">
-  <button class="closeScan" id="scanClose">Закрыть</button>
-  <video id="scanVideo" playsinline></video>
-  <canvas id="scanCanvas"></canvas>
-  <div class="viewfinder">
-    <div class="scanline" aria-hidden="true"></div>
-    <div class="corner c-tl"></div><div class="corner c-tr"></div>
-    <div class="corner c-bl"></div><div class="corner c-br"></div>
-    <div class="center-dot" aria-hidden="true"></div>
-  </div>
-  <div class="scan-status" id="scanStatus">Наведите камеру на QR-код</div>
-  <div class="scan-hint">Касса выдаёт QR · покажите его в камеру</div>
-</div>
-
-<div class="toast" id="toast"></div>
-
+<script src="/static/js/common.js"></script>
 <script>
-const TERM = '{{ term }}';
-const SYMBOLS = ['🍒','🍬','🍫','⭐','🍭','🪙','👑'];
-let TIERS = {};
-let spinning = false;
-let reelTimers = [];
-let card = null;
+(function () {
+  'use strict';
 
-const $ = id => document.getElementById(id);
-function toast(msg, ok){
-  const t = $('toast'); t.textContent = msg; t.className = 'toast show' + (ok ? ' ok' : '');
-  clearTimeout(toast._t); toast._t = setTimeout(() => t.className = 'toast', 3000);
-}
-async function api(url, body){
-  const opt = body ? { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) } : {};
-  const r = await fetch(url, opt);
-  const data = await r.json();
-  if (!data.ok) throw new Error(data.error || 'Ошибка сервера');
-  return data;
-}
-function applyCard(c){
-  card = c;
-  $('playerLabel').textContent = (c.player_name ? c.player_name + ' · ' : '') + 'Карта № ' + c.card_num;
-  $('balance').textContent = c.balance + ' 🪙';
-  $('pendingLabel').textContent = 'Призов к выдаче: ' + c.unclaimed_prizes;
-  renderTiers();
-}
-function renderTiers(){
-  const box = $('tiers'); box.innerHTML = '';
-  Object.values(TIERS).forEach(t => {
-    const b = document.createElement('button');
-    b.className = 'tier'; b.style.setProperty('--c', t.color);
-    b.disabled = !card || card.balance < t.bet || spinning;
-    b.innerHTML = t.label + ' · ' + t.bet + ' 🪙<small>50 / 35 / 10 / 5%</small>';
-    b.onclick = () => { bet = t.bet; play(t.key); };
-    box.appendChild(b);
+  const SLOT_STRIP = ['🍬', '🍫', '🪙', '💎', '🔔', '🍋', '⭐', '7️⃣'];
+  const TIERS = {
+    10: { name: 'База', prizes: [
+      { w: 50, emoji: '🍬', name: 'Конфетка Барбарис', sub: 'Кисло-сладкая карамель' },
+      { w: 35, emoji: '🍫', name: 'Мини-батончик (Snickers / Mars)', sub: '7 Snickers + 7 Mars на складе' },
+      { w: 10, emoji: '🪙', name: 'Возврат 5 смартиков', sub: 'на баланс' },
+      { w: 5, emoji: '👑', name: 'ДЖЕКПОТ 10 смартиков!', sub: 'на баланс', jackpot: true }
+    ]},
+    15: { name: 'Бронза', prizes: [
+      { w: 50, emoji: '🍫', name: 'Мини-батончик (Snickers / Mars)', sub: 'Snickers или Mars' },
+      { w: 35, emoji: '🥉', name: 'Бронзовый пакет', sub: '5 Барбарис + Twix mini' },
+      { w: 10, emoji: '🪙', name: 'Возврат 5 смартиков', sub: 'на баланс' },
+      { w: 5, emoji: '👑', name: 'ДЖЕКПОТ 15 смартиков!', sub: 'на баланс', jackpot: true }
+    ]},
+    25: { name: 'Серебро', prizes: [
+      { w: 50, emoji: '🥉', name: 'Бронзовый пакет', sub: '5 Барбарис + Twix mini' },
+      { w: 35, emoji: '🥈', name: 'Серебряный пакет', sub: '4 Барбарис + Bounty mini' },
+      { w: 10, emoji: '🪙', name: 'Возврат 10 смартиков', sub: 'на баланс' },
+      { w: 5, emoji: '🔥', name: 'ДЖЕКПОТ 25 смартиков!', sub: 'на баланс', jackpot: true }
+    ]},
+    50: { name: 'Золото', prizes: [
+      { w: 50, emoji: '🥈', name: 'Серебряный пакет', sub: '4 Барбарис + Bounty mini' },
+      { w: 30, emoji: '🥇', name: 'ЗОЛОТОЙ ПАКЕТ', sub: '4 Барбарис + Twix + Bounty' },
+      { w: 15, emoji: '🪙', name: 'Кэшбэк 20 смартиков', sub: 'на баланс' },
+      { w: 5, emoji: '👑', name: 'МЕГА-ДЖЕКПОТ 50 смартиков!', sub: 'на баланс', jackpot: true }
+    ]}
+  };
+
+  let selectedBet = 10;
+  let spinning = false;
+
+  const el = function (id) { return document.getElementById(id); };
+  const reels = Array.prototype.slice.call(document.querySelectorAll('.reel'));
+  const cabinet = el('cabinet');
+  const resultIdle = el('resultIdle');
+  const resultWin = el('resultWin');
+  const spinBtn = el('spinBtn');
+  const spinHint = el('spinHint');
+
+  /* Полосы барабанов: 2 копии символов для бесшовной прокрутки */
+  reels.forEach(function (reel) {
+    const strip = reel.querySelector('.reel-strip');
+    let html = '';
+    for (let k = 0; k < 2; k++) {
+      SLOT_STRIP.forEach(function (s) { html += '<span>' + s + '</span>'; });
+    }
+    strip.innerHTML = html;
   });
-  $('spinBtn').disabled = !card || card.balance < (bet||5) || spinning;
-}
-let bet = 5;
-async function loadCard(){
-  const n = $('cardNum').value.trim(), p = $('pin').value.trim();
-  if (!n || !p) { toast('Введите номер карты и PIN'); return null; }
-  try {
-    const data = await api('/api/auth', { card_num: n, pin: p });
-    $('cardNum').value = data.card.card_num;
-    applyCard(data.card);
-    return data.card;
-  } catch (e) { toast(e.message); return null; }
-}
-function startReels(){
-  stopReels();
-  ['reel1','reel2','reel3'].forEach((id,i) => {
-    reelTimers.push(setInterval(() => { $(id).textContent = SYMBOLS[Math.floor(Math.random()*SYMBOLS.length)]; }, 60 + i*18));
-  });
-}
-function stopReels(symbols){
-  reelTimers.forEach(clearInterval); reelTimers = [];
-  ['reel1','reel2','reel3'].forEach((id,i) => { if (symbols) $(id).textContent = symbols[i]; });
-}
-function showResult(data){
-  const p = data.prize;
-  const box = $('result');
-  box.className = 'result show' + (p.jackpot ? ' jackpot' : '');
-  $('resRarity').textContent = p.rarity_label + ' · Ставка ' + data.bet + ' 🪙';
-  $('resRarity').style.color = p.rarity_color;
-  $('resPrize').textContent = p.name;
-  $('resHint').textContent = p.smarticks > 0
-    ? '+' + p.smarticks + ' 🪙 зачислено на карту ' + data.card.card_num
-    : 'Конфета ждёт вас в {{ brand.claim_point }}';
-}
-function pullLever(){
-  const lever = $('lever');
-  lever.classList.add('pulled');
-  setTimeout(() => lever.classList.remove('pulled'), 400);
-}
-async function play(tierKey){
-  if (spinning || !card) return;
-  spinning = true; renderTiers(); startReels(); pullLever();
-  try {
-    const data = await api('/api/play/slots', { card_num: card.card_num, pin: $('pin').value.trim(), tier: tierKey, terminal: TERM });
-    setTimeout(() => {
-      stopReels(data.reels);
-      applyCard(data.card);
-      showResult(data);
-      spinning = false; renderTiers();
-    }, 850);
-  } catch (e) {
-    stopReels(); spinning = false; renderTiers(); toast(e.message);
-  }
-}
-$('loadBtn').onclick = () => loadCard();
-[$('cardNum'),$('pin')].forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter') loadCard(); }));
-$('spinBtn').onclick = () => { if (!spinning && card) play(Object.keys(TIERS)[0] || 'candy'); };
 
-api('/api/config').then(d => { TIERS = d.slot_tiers; renderTiers(); }).catch(e => toast(e.message));
-
-/* ---------------- QR scanner (cashier-issued QR → unlock) ---------------- */
-const QR_SECRET = 'smartdrop-2026-local-kiselgram'; // matches app.secret_key default
-const scanOverlay = $('scanOverlay');
-const scanVideo = $('scanVideo');
-const scanCanvas = $('scanCanvas');
-const scanStatus = $('scanStatus');
-let scanning = false;
-
-function b64urlDecode(str){
-  str = str.replace(/-/g,'+').replace(/_/g,'/');
-  while (str.length % 4) str += '=';
-  return decodeURIComponent(escape(atob(str)));
-}
-function handleQR(data){
-  try {
-    const dot = data.lastIndexOf('.');
-    if (dot <= 0) throw new Error('Неверный QR');
-    const header = b64urlDecode(data.slice(0, dot));
-    const parts = header.split('|');
-    if (parts.length !== 3) throw new Error('Неверный QR');
-    const [cardNum, pin, exp] = parts;
-    if (!/^\d{1,2}$/.test(cardNum)) throw new Error('Неверный номер карты');
-    if (!/^\d{4}$/.test(pin)) throw new Error('Неверный PIN');
-    if (Date.now() > parseInt(exp,10)*1000) throw new Error('QR просрочен');
-    $('cardNum').value = cardNum;
-    $('pin').value = pin;
-    stopScan();
-    loadCard().then(() => toast('Карта разблокирована по QR', true));
-  } catch (e){
-    toast('QR не распознан: ' + e.message);
-  }
-}
-async function startScan(){
-  let stream;
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 480 } }
+  function renderTiers() {
+    Array.prototype.forEach.call(document.querySelectorAll('.tier'), function (btn) {
+      btn.classList.toggle('active', Number(btn.getAttribute('data-bet')) === selectedBet);
     });
-  } catch (e){
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: true });
-    } catch (e2){
-      toast('Камера недоступна — введите карту и PIN вручную');
+  }
+
+  function renderPaytable() {
+    const t = TIERS[selectedBet];
+    el('paytable').innerHTML = t.prizes.map(function (p) {
+      return '<div class="pt-row' + (p.jackpot ? ' jackpot' : '') + '">' +
+        '<span class="pt-pct">' + p.w + '%</span>' +
+        '<span class="pt-emoji">' + p.emoji + '</span>' +
+        '<span class="pt-name">' + SD.esc(p.name) + '<small>' + SD.esc(p.sub) + '</small></span>' +
+      '</div>';
+    }).join('');
+  }
+
+  function updateSpinBtn() {
+    const p = SD.player();
+    if (spinning) {
+      spinBtn.disabled = true;
+      spinBtn.textContent = 'КРУТИМ…';
+      spinHint.textContent = 'Барабаны вращаются…';
+      spinHint.classList.remove('warn');
       return;
     }
+    if (!p) {
+      spinBtn.disabled = true;
+      spinBtn.textContent = 'ВВЕДИ PIN ДЛЯ ИГРЫ';
+      spinHint.textContent = 'PIN выдаёт кассир в Классе №6';
+      spinHint.classList.add('warn');
+      return;
+    }
+    if (p.balance < selectedBet) {
+      spinBtn.disabled = true;
+      spinBtn.textContent = 'НЕ ХВАТАЕТ ' + (selectedBet - p.balance) + ' 🪙';
+      spinHint.textContent = 'Пополни баланс у кассира в Классе №6 — или выбери ставку поменьше';
+      spinHint.classList.add('warn');
+    } else {
+      spinBtn.disabled = false;
+      spinBtn.textContent = 'КРУТИТЬ ЗА ' + selectedBet + ' 🪙';
+      spinHint.textContent = 'Нажми ПРОБЕЛ или Enter, чтобы крутить';
+      spinHint.classList.remove('warn');
+    }
   }
-  scanVideo.srcObject = stream;
-  await new Promise(r => { if (scanVideo.readyState >= 2) r(); else scanVideo.onloadedmetadata = r; });
-  scanOverlay.classList.add('open');
-  scanning = true;
-  scanStatus.textContent = 'Наведите камеру на QR-код';
-  scanTick();
-}
-function stopScan(){
-  scanning = false;
-  scanOverlay.classList.remove('open');
-  const stream = scanVideo.srcObject;
-  if (stream){ stream.getTracks().forEach(t => t.stop()); scanVideo.srcObject = null; }
-}
-function scanTick(){
-  if (!scanning) return;
-  if (scanVideo.readyState >= 2){
-    const w = 480, h = 360;
-    scanCanvas.width = w; scanCanvas.height = h;
-    const ctx = scanCanvas.getContext('2d');
-    ctx.drawImage(scanVideo, 0, 0, w, h);
-    try {
-      const code = jsQR(ctx.getImageData(0, 0, w, h).data, w, h);
-      if (code && code.data){
-        scanning = false;
-        handleQR(code.data);
-        return;
-      }
-    } catch (e) {}
-  }
-  setTimeout(scanTick, 260);
-}
-$('scanBtn').onclick = startScan;
-$('scanClose').onclick = stopScan;
 
-function onAfkEnter(){
-  stopReels();
-  card = null; bet = 5;
-  $('cardNum').value = '';
-  $('pin').value = '';
-  const r = $('result'); if (r) r.classList.remove('show');
+  function selectTier(bet) {
+    if (spinning || !TIERS[bet]) return;
+    selectedBet = bet;
+    renderTiers();
+    renderPaytable();
+    updateSpinBtn();
+  }
+
+  el('tiers').addEventListener('click', function (ev) {
+    const btn = ev.target.closest('.tier');
+    if (!btn) return;
+    selectTier(Number(btn.getAttribute('data-bet')));
+  });
+
+  function resetResultView() {
+    resultWin.classList.add('hidden');
+    resultIdle.classList.remove('hidden');
+    cabinet.classList.remove('jackpot');
+  }
+
+  function showResult(res) {
+    resultIdle.classList.add('hidden');
+    resultWin.classList.remove('hidden', 'candy', 'coins', 'jackpot');
+    resultWin.classList.add(res.stock_key ? 'candy' : 'coins');
+    if (res.is_jackpot) {
+      resultWin.classList.add('jackpot');
+      cabinet.classList.add('jackpot');
+    }
+    el('rwBadge').textContent = res.is_jackpot ? 'ДЖЕКПОТ!' : (res.stock_key ? 'ПРИЗ В РЮКЗАК' : 'НА БАЛАНС');
+    el('rwBet').textContent = 'СТАВКА ' + res.bet + ' 🪙';
+    el('rwEmoji').textContent = res.emoji || '🎁';
+    el('rwTitle').textContent = res.title || '';
+    el('rwSub').textContent = res.subtitle || '';
+
+    const fb = el('rwFallback');
+    if (res.fallback) {
+      fb.classList.remove('hidden');
+      if (res.fallback.type === 'downgrade') {
+        fb.textContent = '⚠️ «' + res.fallback.from_name + '» закончился — заменили на Конфетку Барбарис';
+      } else {
+        fb.textContent = '⚠️ «' + res.fallback.from_name + '» закончился — начислили +' + res.fallback.coins + ' смартиков (50% ставки)';
+      }
+    } else {
+      fb.classList.add('hidden');
+      fb.textContent = '';
+    }
+    // Перезапуск анимации появления
+    resultWin.style.animation = 'none';
+    void resultWin.offsetWidth;
+    resultWin.style.animation = '';
+  }
+
+  function stopAllReels() {
+    reels.forEach(function (r, i) {
+      r.classList.remove('spinning', 'landing');
+      r.querySelector('.reel-face').textContent = SLOT_STRIP[i];
+    });
+  }
+
+  async function spin() {
+    if (spinning || !SD.isLoggedIn() || SD.modalOpen()) return;
+    const p = SD.player();
+    if (!p) return;
+    if (p.balance < selectedBet) {
+      SD.toast('Недостаточно смартиков — пополни баланс у кассира в Классе №6', 'err');
+      return;
+    }
+    spinning = true;
+    resetResultView();
+    updateSpinBtn();
+    reels.forEach(function (r, i) {
+      r.classList.remove('landing');
+      r.classList.add('spinning');
+      const strip = r.querySelector('.reel-strip');
+      strip.style.animationDelay = (-i * 0.13) + 's';
+    });
+
+    let data;
+    try {
+      data = await SD.play({ game: 'slots', bet: selectedBet });
+    } catch (e) {
+      spinning = false;
+      stopAllReels();
+      updateSpinBtn();
+      SD.toast(e.message || 'Не удалось сделать спин', 'err');
+      return;
+    }
+
+    const symbols = (data.result.symbols && data.result.symbols.length === 3) ? data.result.symbols : ['🍬', '🍬', '🍬'];
+    const stops = [650, 1020, 1400];
+    let done = 0;
+    symbols.forEach(function (sym, i) {
+      setTimeout(function () {
+        const r = reels[i];
+        r.classList.remove('spinning');
+        r.querySelector('.reel-face').textContent = sym;
+        r.classList.add('landing');
+        setTimeout(function () { r.classList.remove('landing'); }, 430);
+        done++;
+        if (done === 3) {
+          setTimeout(function () {
+            showResult(data.result);
+            spinning = false;
+            updateSpinBtn();
+            if (data.result.is_jackpot) {
+              SD.toast('👑 ' + data.result.full + ' — забери баланс у кассира!', 'ok', 4200);
+            } else if (data.result.stock_key) {
+              SD.toast('🎁 ' + data.result.title + ' — приз уже в рюкзаке!', 'ok');
+            } else {
+              SD.toast('🪙 +' + data.result.coins + ' смартиков на баланс!', 'ok');
+            }
+          }, 200);
+        }
+      }, stops[i]);
+    });
+  }
+
+  spinBtn.addEventListener('click', function () { spin(); spinBtn.blur(); });
+
+  document.addEventListener('keydown', function (ev) {
+    if (ev.code !== 'Space' && ev.key !== 'Enter') return;
+    if (!SD.isLoggedIn() || SD.modalOpen() || spinning) return;
+    const tag = (ev.target && ev.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    ev.preventDefault();
+    spin();
+  });
+
+  SD.init({
+    topbarHost: 'topbar',
+    gameTitle: 'КИБЕР-СЛОТЫ',
+    onPlayer: function () { updateSpinBtn(); },
+    onLogout: function () {
+      spinning = false;
+      stopAllReels();
+      resetResultView();
+      updateSpinBtn();
+    }
+  });
+
   renderTiers();
-}
-function onAfkWake(){
-  const inp = $('cardNum'); if (inp) inp.focus();
-}
+  renderPaytable();
+  updateSpinBtn();
+})();
 </script>
-{% include 'fullscreen.html' %}
-{% include 'afk.html' %}
 </body>
 </html>
