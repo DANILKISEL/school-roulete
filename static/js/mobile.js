@@ -9,7 +9,7 @@
   var APP = {
     pin: '', player: null, tab: 'slots', betSlots: 10, betClaw: 15,
     busyGame: null, loginBusy: false, bagSig: '', toastTimer: null,
-    scanOpen: false, scanner: null, voucherBusy: false
+    scanOpen: false, scanner: null
   };
   var loginPin = '';
   var SRC_NAME = { slots: 'Слоты', claw: 'Хватайка', roulette: 'Рулетка' };
@@ -234,7 +234,6 @@
     APP.pin = '';
     APP.bagSig = '';
     APP.busyGame = null;
-    APP.voucherBusy = false;
     savePin('');
     $('mApp').classList.add('hidden');
     $('mLogin').classList.remove('hidden');
@@ -242,59 +241,6 @@
     renderDots();
     setLoginMsg(msg || '', cls || '');
     updateHeader();
-  }
-
-  /* ================= Д-код ваучера ================= */
-  function setVoucherMsg(text, cls) {
-    var el = $('mVoucherMsg');
-    if (!el) return;
-    el.textContent = text || '';
-    el.className = 'm-voucher-msg' + (cls ? ' ' + cls : '');
-  }
-
-  async function redeemVoucher() {
-    if (APP.voucherBusy) return;
-    if (!APP.player || !APP.pin) {
-      toast('Сначала войди по PIN или D-коду', 'err');
-      return;
-    }
-    var input = $('mVoucherInput');
-    var btn = $('mVoucherBtn');
-    var raw = String((input && input.value) || '').trim();
-    if (!raw) {
-      setVoucherMsg('Введи Д-код, например D-186', 'err');
-      if (input) input.focus();
-      return;
-    }
-    APP.voucherBusy = true;
-    if (btn) { btn.disabled = true; btn.textContent = 'Активируем…'; }
-    setVoucherMsg('⏳ Проверяем Д-код…', '');
-    try {
-      var res = await fetch('/api/voucher/redeem', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pin: APP.pin, voucher: raw })
-      });
-      var data = null;
-      try { data = await res.json(); } catch (e) { data = null; }
-      if (!res.ok || !data || data.ok === false) {
-        throw new Error((data && data.error) || 'Не удалось активировать Д-код');
-      }
-      if (data.player) {
-        APP.player = data.player;
-        render();
-      }
-      if (input) input.value = '';
-      var msg = 'Д-код активирован! +5 🪙 • баланс ' + money(data.balance) + ' 🪙';
-      setVoucherMsg('✅ ' + msg, 'ok');
-      toast('🥞 ' + msg, 'ok');
-    } catch (e) {
-      setVoucherMsg('❌ ' + (e.message || 'Не удалось активировать Д-код'), 'err');
-      toast('🥞 ' + (e.message || 'Не удалось активировать Д-код'), 'err');
-    } finally {
-      APP.voucherBusy = false;
-      if (btn) { btn.disabled = false; btn.textContent = 'Активировать +5 🪙'; }
-    }
   }
 
   async function autoLogin() {

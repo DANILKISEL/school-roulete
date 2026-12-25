@@ -15,8 +15,9 @@
   let newPin = '';
   let busy = false;
   let selectedPin = null;
-  let voucherBusy = false;
-  let voucherScanner = null;
+  let bliniMode = false;
+  let bliniBusy = false;
+  let bliniScanner = null;
 
   /* ---------------- Часы ---------------- */
   function tickClock() {
@@ -43,7 +44,7 @@
       renderSummary();
       renderPlayers();
       renderStock();
-      renderVoucherUI();
+      renderBliniUI();
     } catch (e) {
       if (force) $('playersList').innerHTML = '<div class="p-empty">Нет связи с сервером. Проверь, запущен ли app.py.</div>';
     }
@@ -235,7 +236,7 @@
     }
   }
 
-  /* ---------------- Д-код ваучера (+5 смартиков) ---------------- */
+  /* ---------------- Блинные карты: единая GRID-XXX система (+5 🪙) ---------------- */
   function selectedPlayer() {
     if (!selectedPin) return null;
     return players.filter(function (p) { return String(p.pin) === String(selectedPin); })[0] || null;
@@ -245,161 +246,191 @@
     if (!pin) return;
     selectedPin = String(pin);
     renderPlayers();
-    renderVoucherUI();
+    renderBliniUI();
   }
 
-  function renderVoucherUI() {
-    const who = $('voucherWho');
-    const p = selectedPlayer();
-    if (who) {
-      who.innerHTML = p
-        ? 'Выбран игрок: <b>' + esc(p.nickname) + '</b> • PIN ' + esc(p.pin) +
-          ' • баланс ' + money(p.balance) + ' 🪙'
-        : 'Выбери игрока в списке ниже — кликни по его карточке';
+  function renderBliniUI() {
+    const toggle = $('bliniModeToggle');
+    const note = $('bliniModeNote');
+    if (toggle) toggle.checked = bliniMode;
+    if (note) {
+      note.innerHTML = bliniMode
+        ? 'Режим выдачи блинных карт <b>ВКЛЮЧЕН</b> — сканируйте GRID-карту, зарегистрируется автоматически.'
+        : 'Режим выдачи блинных карт <b>ВЫКЛЮЧЕН</b> — сканирование регистрирует карту как обычного игрока.';
     }
-    const rb = $('voucherRedeemBtn');
-    const sb = $('voucherScanBtn');
-    if (rb) rb.disabled = voucherBusy;
-    if (sb) sb.disabled = voucherBusy;
+    const rb = $('bliniRegisterBtn');
+    const sb = $('bliniScanBtn');
+    const tb = $('transferBtn');
+    if (rb) rb.disabled = bliniBusy;
+    if (sb) sb.disabled = bliniBusy;
+    if (tb) tb.disabled = bliniBusy;
   }
 
-  function setVoucherBusy(b) {
-    voucherBusy = !!b;
-    renderVoucherUI();
+  function toggleBliniMode() {
+    bliniMode = $('bliniModeToggle').checked;
+    renderBliniUI();
+    SD.toast(bliniMode ? 'Режим выдачи блинных карт включён' : 'Режим выдачи блинных карт выключен', 'info');
   }
 
-  function setVoucherMsg(text, cls) {
-    const el = $('voucherMsg');
+  function setBliniBusy(b) {
+    bliniBusy = !!b;
+    renderBliniUI();
+  }
+
+  function setBliniMsg(text, cls) {
+    const el = $('bliniMsg');
     if (!el) return;
     el.textContent = text || '';
-    el.className = 'voucher-msg' + (cls ? ' ' + cls : '');
+    el.className = 'blini-msg' + (cls ? ' ' + cls : '');
   }
 
-  function setVoucherScanMsg(text, cls) {
-    const el = $('voucherScanMsg');
+  function setBliniScanMsg(text, cls) {
+    const el = $('bliniScanMsg');
     if (!el) return;
     el.textContent = text || '';
-    el.className = 'voucher-msg' + (cls ? ' ' + cls : '');
+    el.className = 'blini-msg' + (cls ? ' ' + cls : '');
   }
 
-  function localizeVoucherScanStatus(msg) {
+  function localizeBliniScanStatus(msg) {
     const text = String(msg || '');
     if (text.indexOf('⏳') === 0) return '⏳ Включаем камеру…';
-    if (text.indexOf('🔍') === 0) return '🔍 Поднеси Д-код ваучера к камере';
+    if (text.indexOf('🔍') === 0) return '🔍 Поднеси GRID-карту к камере';
     if (text.indexOf('⚡') === 0) {
       const m = text.match(/GRID-\d+/);
-      return '⚡ Распознаём Д-код' + (m ? ' ' + m[0] : '') + '…';
+      return '⚡ Распознаём GRID-код' + (m ? ' ' + m[0] : '') + '…';
     }
     return text;
   }
 
-  function stopVoucherScanner(hideBox) {
-    const sc = voucherScanner;
-    voucherScanner = null;
+  function stopBliniScanner(hideBox) {
+    const sc = bliniScanner;
+    bliniScanner = null;
     if (sc) { try { sc.stop(); } catch (e) {} }
     if (hideBox !== false) {
-      if ($('voucherScanBox')) $('voucherScanBox').classList.remove('show');
-      if ($('voucherScanRetry')) $('voucherScanRetry').classList.add('hidden');
+      if ($('bliniScanBox')) $('bliniScanBox').classList.remove('show');
+      if ($('bliniScanRetry')) $('bliniScanRetry').classList.add('hidden');
     }
   }
 
-  function startVoucherScanner() {
-    if (voucherBusy) return;
-    const p = selectedPlayer();
-    if (!p) {
-      const msg = 'Сначала выбери игрока в списке';
-      setVoucherMsg(msg, 'err');
-      SD.toast(msg, 'err');
-      return;
-    }
-    if (!window.SmartDropScanner) {
-      SD.toast('Сканер Д-кода не загружен', 'err');
-      return;
-    }
-    stopVoucherScanner(true);
-    setVoucherScanMsg('⏳ Включаем камеру…', 'info');
-    $('voucherScanBox').classList.add('show');
+  function startBliniScanner() {
+    if (bliniBusy) return;
+    if (!window.SmartDropScanner) { SD.toast('Сканер Д-кода не загружен', 'err'); return; }
+    stopBliniScanner(true);
+    setBliniScanMsg('⏳ Включаем камеру…', 'info');
+    $('bliniScanBox').classList.add('show');
     const scanner = new window.SmartDropScanner({
-      videoElement: $('voucherScanVideo'),
-      canvasElement: $('voucherScanCanvas'),
+      videoElement: $('bliniScanVideo'),
+      canvasElement: $('bliniScanCanvas'),
       fps: 6,
       holdFrames: 2,
       onStatus: function (msg) {
-        if (voucherScanner !== scanner) return;
-        setVoucherScanMsg(localizeVoucherScanStatus(msg), 'info');
+        if (bliniScanner !== scanner) return;
+        setBliniScanMsg(localizeBliniScanStatus(msg), 'info');
       },
       onDetected: function (codeStr) {
-        if (voucherScanner !== scanner) return;
-        voucherScanner = null;
+        if (bliniScanner !== scanner) return;
+        bliniScanner = null;
         try { scanner.stop(); } catch (e) {}
-        $('voucherInput').value = codeStr;
-        setVoucherScanMsg('⚡ Распознан ' + codeStr + ' — активируем…', 'info');
-        redeemVoucher(codeStr, true);
+        $('bliniGridInput').value = codeStr;
+        setBliniScanMsg('⚡ Распознан ' + codeStr + ' — регистрируем…', 'info');
+        registerBlini(codeStr, true);
       },
       onError: function (err) {
-        if (voucherScanner !== scanner) return;
-        voucherScanner = null;
+        if (bliniScanner !== scanner) return;
+        bliniScanner = null;
         const name = (err && err.name) || '';
         let text = 'Не удалось открыть камеру.';
         if (name === 'NotAllowedError' || name === 'SecurityError') text = 'Доступ к камере запрещён. Разреши камеру в браузере.';
         else if (name === 'NotFoundError' || name === 'OverconstrainedError') text = 'Камера не найдена.';
         else if (err && err.message) text = 'Ошибка камеры: ' + err.message;
-        setVoucherScanMsg('❌ ' + text, 'err');
-        $('voucherScanRetry').classList.remove('hidden');
+        setBliniScanMsg('❌ ' + text, 'err');
+        $('bliniScanRetry').classList.remove('hidden');
       },
     });
-    voucherScanner = scanner;
+    bliniScanner = scanner;
     scanner.start();
   }
 
-  async function redeemVoucher(raw, fromScan) {
-    if (voucherBusy) return;
-    const p = selectedPlayer();
-    if (!p) {
-      const msg = 'Сначала выбери игрока в списке';
-      setVoucherMsg(msg, 'err');
-      SD.toast(msg, 'err');
-      return;
-    }
-    const input = $('voucherInput');
-    const voucher = String(raw !== undefined ? raw : (input && input.value) || '').trim();
-    if (!voucher) {
-      setVoucherMsg('Введи Д-код, например D-186', 'err');
+  async function registerBlini(raw, fromScan) {
+    if (bliniBusy) return;
+    const input = $('bliniGridInput');
+    const code = String(raw !== undefined ? raw : (input && input.value) || '').trim();
+    if (!code) {
+      setBliniMsg('Введи GRID-код, например GRID-186', 'err');
       if (input) input.focus();
       return;
     }
-    setVoucherBusy(true);
-    setVoucherMsg('⏳ Активируем Д-код ' + voucher + '…', 'info');
-    if (fromScan) setVoucherScanMsg('⏳ Активируем ' + voucher + '…', 'info');
+    setBliniBusy(true);
+    setBliniMsg('⏳ Регистрируем карту ' + code + '…', 'info');
+    if (fromScan) setBliniScanMsg('⏳ Регистрируем ' + code + '…', 'info');
     try {
-      const res = await fetch('/api/voucher/redeem', {
+      const res = await fetch('/api/cashier/blini/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pin: p.pin, voucher: voucher }),
+        body: JSON.stringify({ card_code: code }),
       });
       let data = null;
       try { data = await res.json(); } catch (e) { data = null; }
-      if (!res.ok || !data || data.ok === false) {
-        throw new Error((data && data.error) || 'Не удалось активировать Д-код');
+      if (!res.ok || !data || data.success === false) {
+        throw new Error((data && data.error) || 'Не удалось зарегистрировать карту');
       }
       if (input) input.value = '';
-      stopVoucherScanner(true);
-      const okMsg = data.message || '🥞 Активирован Д-код (+5 🪙)';
-      setVoucherMsg('✅ ' + okMsg + ' • баланс ' + money(data.balance) + ' 🪙', 'ok');
-      SD.toast(okMsg + ' • баланс ' + money(data.balance) + ' 🪙', 'ok', 4500);
+      stopBliniScanner(true);
+      const okMsg = data.message || 'Карта зарегистрирована (+5 🪙)';
+      setBliniMsg('✅ ' + okMsg, 'ok');
+      SD.toast(okMsg, 'ok', 4500);
       await loadOverview(true);
     } catch (e) {
-      const errMsg = e.message || 'Не удалось активировать Д-код';
-      setVoucherMsg('❌ ' + errMsg, 'err');
+      const errMsg = e.message || 'Не удалось зарегистрировать карту';
+      setBliniMsg('❌ ' + errMsg, 'err');
       if (fromScan) {
-        setVoucherScanMsg('❌ ' + errMsg, 'err');
-        $('voucherScanBox').classList.add('show');
-        $('voucherScanRetry').classList.remove('hidden');
+        setBliniScanMsg('❌ ' + errMsg, 'err');
+        $('bliniScanBox').classList.add('show');
+        $('bliniScanRetry').classList.remove('hidden');
       } else {
         SD.toast(errMsg, 'err');
       }
     } finally {
-      setVoucherBusy(false);
+      setBliniBusy(false);
+    }
+  }
+
+  async function transferBalance() {
+    if (bliniBusy) return;
+    const fromInput = $('transferFromPin');
+    const toInput = $('transferToPin');
+    const fromPin = String((fromInput && fromInput.value) || '').trim();
+    const toPin = String((toInput && toInput.value) || '').trim();
+    if (!fromPin || !toPin) {
+      SD.toast('Укажи оба PIN: с какой и на какую карту', 'err');
+      return;
+    }
+    setBliniBusy(true);
+    setBliniMsg('⏳ Переводим баланс с карты ' + fromPin + ' на ' + toPin + '…', 'info');
+    try {
+      const res = await fetch('/api/cashier/players/' + encodeURIComponent(fromPin) + '/transfer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to_pin: toPin }),
+      });
+      let data = null;
+      try { data = await res.json(); } catch (e) { data = null; }
+      if (!res.ok || !data || data.success === false) {
+        throw new Error((data && data.error) || 'Не удалось перевести баланс');
+      }
+      fromInput.value = '';
+      toInput.value = '';
+      stopBliniScanner(true);
+      const okMsg = data.message || 'Баланс переведён';
+      setBliniMsg('✅ ' + okMsg, 'ok');
+      SD.toast(okMsg, 'ok', 4500);
+      await loadOverview(true);
+    } catch (e) {
+      const errMsg = e.message || 'Не удалось перевести баланс';
+      setBliniMsg('❌ ' + errMsg, 'err');
+      SD.toast(errMsg, 'err');
+    } finally {
+      setBliniBusy(false);
     }
   }
 
@@ -594,16 +625,18 @@
     selectPlayer(pin);
   });
 
-  $('voucherRedeemBtn').addEventListener('click', function () { redeemVoucher(undefined, false); });
-  $('voucherInput').addEventListener('keydown', function (ev) {
-    if (ev.key === 'Enter') { ev.preventDefault(); redeemVoucher(undefined, false); }
+  $('bliniModeToggle').addEventListener('change', toggleBliniMode);
+  $('bliniRegisterBtn').addEventListener('click', function () { registerBlini(undefined, false); });
+  $('bliniGridInput').addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter') { ev.preventDefault(); registerBlini(undefined, false); }
   });
-  $('voucherScanBtn').addEventListener('click', startVoucherScanner);
-  $('voucherScanRetry').addEventListener('click', startVoucherScanner);
-  $('voucherScanStop').addEventListener('click', function () {
-    stopVoucherScanner(true);
-    setVoucherScanMsg('', 'info');
+  $('bliniScanBtn').addEventListener('click', startBliniScanner);
+  $('bliniScanRetry').addEventListener('click', startBliniScanner);
+  $('bliniScanStop').addEventListener('click', function () {
+    stopBliniScanner(true);
+    setBliniScanMsg('', 'info');
   });
+  $('transferBtn').addEventListener('click', transferBalance);
 
   $('cardModalClose').addEventListener('click', closeCardModal);
   $('cardModal').addEventListener('click', function (ev) {
@@ -620,9 +653,9 @@
   $('cardScanStop').addEventListener('click', stopCardScanner);
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Escape') return;
-    if ($('voucherScanBox').classList.contains('show')) {
-      stopVoucherScanner(true);
-      setVoucherScanMsg('', 'info');
+    if ($('bliniScanBox').classList.contains('show')) {
+      stopBliniScanner(true);
+      setBliniScanMsg('', 'info');
       return;
     }
     if (!$('cardModal').classList.contains('show')) return;

@@ -436,6 +436,9 @@
   function showScreensaver() {
     const s = state.screensaver;
     if (!s.enabled || !s.el) return;
+    if (state.player) {
+      forceLogout('Игрок ушёл от терминала — введи PIN следующего игрока', 'info');
+    }
     closePrizes();
     hidePin();
     if (s.idleTimer) { clearTimeout(s.idleTimer); s.idleTimer = null; }
@@ -475,11 +478,11 @@
     if (!s.active) return;
     hideScreensaver();
     if (state.player) {
-      scheduleSaverIdle();
+      forceLogout('Введи PIN следующего игрока', 'info');
     } else {
       showPin('Введи PIN игрока — или отсканируй D-код карточки', 'info');
-      scheduleSaverIdle();
     }
+    scheduleSaverIdle();
   }
 
   function bindSaverActivity() {
@@ -863,7 +866,7 @@
       }
     }
     if (saver.enabled) {
-      showScreensaver();
+      scheduleSaverIdle();
     } else {
       showPin('Касса в Классе №6 выдаст PIN за 10 секунд', 'info');
     }

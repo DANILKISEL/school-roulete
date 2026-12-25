@@ -117,33 +117,6 @@ class Setting(db.Model):
     value = db.Column(db.Text, default='{}')
 
 
-class RedeemedVoucher(db.Model):
-    """Одноразовые Д-коды («блинчики») номиналом +5 смартиков."""
-    __tablename__ = 'redeemed_vouchers'
-    id = db.Column(db.Integer, primary_key=True)
-    code_num = db.Column(db.Integer, unique=True, nullable=False, index=True)
-    redeemed_by_pin = db.Column(db.String(4), nullable=True, index=True)
-    redeemed_at = db.Column(db.DateTime, default=datetime.now, nullable=False)
-
-
-class GameLog(db.Model):
-    """Журнал событий: игровые раунды и бонусные начисления (ставка 0)."""
-    __tablename__ = 'game_logs'
-    id = db.Column(db.Integer, primary_key=True)
-    player_id = db.Column(db.Integer, db.ForeignKey('players.id'), nullable=True, index=True)
-    pin = db.Column(db.String(4), nullable=True, index=True)
-    nickname = db.Column(db.String(64), default='Игрок', nullable=False)
-    game = db.Column(db.String(24), default='bonus', nullable=False, index=True)
-    bet = db.Column(db.Integer, default=0, nullable=False)
-    prize_name = db.Column(db.String(200), default='', nullable=False)
-    prize_title = db.Column(db.String(200), default='', nullable=False)
-    prize_emoji = db.Column(db.String(16), default='🥞', nullable=False)
-    prize_amount = db.Column(db.Integer, default=0, nullable=False)
-    description = db.Column(db.String(255), default='', nullable=False)
-    note = db.Column(db.String(255), default='', nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.now, nullable=False, index=True)
-
-
 # ============================================================
 # ИНВЕНТАРЬ КОНФЕТ (ТОЧНЫЕ ОСТАТКИ LENTA — 58 ШТУК)
 # ============================================================
@@ -287,14 +260,96 @@ def normalize_card_code(raw):
     return f'GRID-{num:03d}'
 
 
-def normalize_voucher_code(raw):
-    """Д-код ваучера: D-186, 186 или отсканированный GRID-186 → число 1…510."""
-    s = re.sub(r'\s+', '', str(raw or '')).upper().replace('Д', 'D')
-    s = re.sub(r'^(?:GRID|D)-?', '', s)
-    if not s.isdigit():
-        return None
-    num = int(s)
-    return num if 1 <= num <= 510 else None
+def _generate_unique_pin():
+    existing = {row[0] for row in db.session.query(Player.pin).all()}
+    for n in range(1000, 10000):
+        s = str(n)
+        if s not in existing:
+            return s
+    return None
+
+
+# ============================================================
+# API: БЛИННЫЕ КАРТЫ (+5 🪙) и перевод баланса (единая GRID-XXX система)
+# ============================================================
+@app.route('/api/cashier/blini/register', methods=['POST'])
+def api_blini_register():
+    """Быстрая регистрация блинной карты: GRID-XXX → баланс 5 🪙, ник '🥞 Блины +5'."""
+    data = request.get_json(silent=True) or {}
+    code = normalize_card_code(data.get('card_code'))
+    if not code:
+        return err('D-код должен быть GRID-001…GRID-510', 400)
+
+    with game_lock:
+        existing = Player.query.filter_by(card_code=code).first()
+        if existing:
+            return err(f'Карта {code} уже зарегистрирована на игрока {existing.nickname} (PIN {existing.pin})', 400)
+        pin = _generate_unique_pin()
+        if not pin:
+            return err('Свободные PIN закончились', 500)
+        player = Player(
+            pin=pin, card_code=code, nickname='🥞 Блины +5', balance=5, deposited=5,
+        )
+        db.session.add(player)
+        try:
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
+            return err(f'Карта {code} уже занята', 400)
+        db.session.refresh(player)
+        return jsonify({
+            'success': True,
+            'player': player_snapshot(player),
+            'message': f'Блинная карта {code} выпущена — баланс 5 🪙, PIN {pin}',
+        })
+
+
+@app.route('/api/cashier/players/<pin>/transfer', methods=['POST'])
+def api_cashier_transfer(pin):
+    """Перевести весь баланс с одной карты на другую (слияние/перенос блинных смартиков)."""
+    pin = normalize_pin(pin)
+    data = request.get_json(silent=True) or {}
+    to_pin = normalize_pin(data.get('to_pin'))
+    if not pin:
+        return err('Некорректный PIN отправителя', 400)
+    if not to_pin:
+        return err('Некорректный PIN получателя', 400)
+    if pin == to_pin:
+        return err('Нельзя перевести баланс на ту же карту', 400)
+
+    with game_lock:
+        src = Player.query.filter_by(pin=pin).first()
+        dst = Player.query.filter_by(pin=to_pin).first()
+        if not src:
+            return err('Отправитель не найден', 404)
+        if not dst:
+            return err('Получатель не найден', 404)
+        amount = src.balance
+        if amount <= 0:
+            return err('На карте отправителя нулевой баланс', 400)
+        src.balance = 0
+        dst.balance += amount
+        dst.deposited += amount
+        try:
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            return err('Не удалось перевести баланс', 500)
+        db.session.refresh(src)
+        db.session.refresh(dst)
+        return jsonify({
+            'success': True,
+            'from': player_snapshot(src),
+            'to': player_snapshot(dst),
+            'message': f'Переведено {amount} 🪙 с карты {src.pin} ({src.nickname}) на карту {dst.pin} ({dst.nickname})',
+        })
+
+
+# ============================================================
+# API: ИГРОК
+# ============================================================
+# API: ИГРОК
+# ============================================================
 
 
 def parse_int(value, default=None):
@@ -818,53 +873,6 @@ def api_cashier_set_card(pin):
         message = (f'D-код {code} привязан к игроку {player.nickname}'
                    if code else f'D-код снят с игрока {player.nickname}')
         return jsonify({'success': True, 'player': player_snapshot(player), 'message': message})
-
-
-@app.route('/api/voucher/redeem', methods=['POST'])
-def api_voucher_redeem():
-    """Активировать одноразовый Д-код ваучера: +5 смартиков на баланс игрока."""
-    data = request.get_json(silent=True) or {}
-    pin = normalize_pin(data.get('pin'))
-    if not pin:
-        return jsonify({'ok': False, 'error': 'Некорректный PIN игрока'}), 400
-    code_num = normalize_voucher_code(data.get('voucher'))
-    if not code_num:
-        return jsonify({'ok': False, 'error': 'Некорректный Д-код. Нужен формат D-001…D-510'}), 400
-    code_label = f'D-{code_num:03d}'
-
-    with game_lock:
-        player = Player.query.filter_by(pin=pin).first()
-        if not player:
-            return jsonify({'ok': False, 'error': 'Игрок не найден. Введи PIN заново.'}), 404
-        if RedeemedVoucher.query.filter_by(code_num=code_num).first():
-            return jsonify({'ok': False, 'error': 'Этот Д-код уже был использован!'}), 400
-
-        voucher = RedeemedVoucher(code_num=code_num, redeemed_by_pin=player.pin, redeemed_at=now())
-        db.session.add(voucher)
-        player.balance += 5
-        player.last_seen = now()
-        message = f'🥞 Активирован Д-код {code_label} (+5 🪙)'
-        db.session.add(GameLog(
-            player_id=player.id, pin=player.pin, nickname=player.nickname,
-            game='bonus', bet=0, prize_name=message, prize_title=message,
-            prize_emoji='🥞', prize_amount=5, description=message, note=message,
-            created_at=now(),
-        ))
-        try:
-            db.session.commit()
-        except IntegrityError:
-            db.session.rollback()
-            return jsonify({'ok': False, 'error': 'Этот Д-код уже был использован!'}), 400
-        db.session.refresh(player)
-        return jsonify({
-            'ok': True,
-            'success': True,
-            'balance': player.balance,
-            'code_num': code_num,
-            'code': code_label,
-            'message': message,
-            'player': player_snapshot(player),
-        })
 
 
 @app.route('/api/cashier/players/<pin>/claim', methods=['POST'])
