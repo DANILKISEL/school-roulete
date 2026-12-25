@@ -413,6 +413,7 @@
   SD.init({
     topbarHost: 'topbar',
     gameTitle: 'BRAWL ХВАТАЙКА',
+    screensaver: true,
     onPlayer: function (p) {
       if (state === S.OFFLINE && p) { beginReady(); return; }
       if (state === S.READY) updateControls();
